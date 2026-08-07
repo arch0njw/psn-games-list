@@ -1,3 +1,9 @@
+# Local app config (contains secrets)
+config/app.config.json
+
+# Flat-file DB (local data, not source)
+/data/
+
 # Logs
 logs
 *.log
