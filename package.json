@@ -1,0 +1,15 @@
+{
+  "name": "psn-games-list",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @psn-library/server --filter @psn-library/client dev",
+    "build": "pnpm --filter @psn-library/shared build && pnpm --parallel --filter @psn-library/server --filter @psn-library/client build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(timeout 15 pnpm --filter @psn-library/server add lowdb)",
+      "Bash(pnpm --filter @psn-library/server typecheck)",
+      "Bash(pnpm typecheck *)"
+    ]
+  }
+}
