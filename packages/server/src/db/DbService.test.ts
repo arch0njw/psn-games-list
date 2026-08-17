@@ -19,13 +19,46 @@ afterEach(async () => {
 });
 
 describe('DbService.init', () => {
-  it('creates the data directory and all three JSON files', async () => {
+  it('creates the data directory and the three record collection files', async () => {
     const dataDir = path.join(await createTempDataDir(), 'nested', 'data');
 
     await DbService.init(dataDir);
     const files = await readdir(dataDir);
 
+    // auth.json is written lazily on first setAuthTokens call — lowdb's
+    // write() no-ops when the in-memory value is still the `null` default.
     expect(files.sort()).toEqual(['library.json', 'played.json', 'transactions.json']);
+  });
+});
+
+describe('DbService auth tokens', () => {
+  it('returns null when no tokens have been persisted', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(db.getAuthTokens()).toBeNull();
+  });
+
+  it('persists and returns tokens set via setAuthTokens', async () => {
+    const dataDir = await createTempDataDir();
+    const db = await DbService.init(dataDir);
+    const tokens = { accessToken: 'access', refreshToken: 'refresh', expiresAt: 12345 };
+
+    await db.setAuthTokens(tokens);
+
+    expect(db.getAuthTokens()).toEqual(tokens);
+    expect((await readdir(dataDir)).sort()).toContain('auth.json');
+  });
+
+  it('survives a fresh DbService instance reading the same directory', async () => {
+    const dataDir = await createTempDataDir();
+    const tokens = { accessToken: 'access', refreshToken: 'refresh', expiresAt: 12345 };
+
+    const db = await DbService.init(dataDir);
+    await db.setAuthTokens(tokens);
+
+    const reopened = await DbService.init(dataDir);
+
+    expect(reopened.getAuthTokens()).toEqual(tokens);
   });
 });
 

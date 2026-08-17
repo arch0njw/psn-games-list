@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import type { Express } from 'express';
 
 vi.mock('psn-api', () => ({
   exchangeNpssoForAccessCode: vi.fn(),
@@ -7,11 +8,17 @@ vi.mock('psn-api', () => ({
 }));
 
 import { exchangeAccessCodeForAuthTokens, exchangeNpssoForAccessCode } from 'psn-api';
-import { app } from '../index.js';
+import { app as appReady } from '../index.js';
 import { resetAuthStateForTests } from './auth.js';
 
 const mockExchangeNpsso = vi.mocked(exchangeNpssoForAccessCode);
 const mockExchangeAccessCode = vi.mocked(exchangeAccessCodeForAuthTokens);
+
+let app: Express;
+
+beforeAll(async () => {
+  app = await appReady;
+});
 
 const validAuthTokensResponse = {
   accessToken: 'access-token',
