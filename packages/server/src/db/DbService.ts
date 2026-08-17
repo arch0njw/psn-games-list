@@ -3,7 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSONFile } from 'lowdb/node';
 import { Low } from 'lowdb';
-import type { LibraryRecord, PlayedRecord, TransactionRecord } from '@psn-library/shared';
+import type {
+  LibraryRecord,
+  PlayedRecord,
+  StoredAuthTokens,
+  TransactionRecord,
+} from '@psn-library/shared';
 
 type Collection<T> = Record<string, T>;
 
@@ -25,23 +30,32 @@ async function openCollection<T>(filePath: string): Promise<Low<Collection<T>>> 
   return db;
 }
 
+async function openValue<T>(filePath: string, defaultValue: T): Promise<Low<T>> {
+  const db = new Low<T>(new JSONFile(filePath), defaultValue);
+  await db.read();
+  await db.write();
+  return db;
+}
+
 export class DbService {
   private constructor(
     private readonly libraryDb: Low<Collection<LibraryRecord>>,
     private readonly transactionsDb: Low<Collection<TransactionRecord>>,
     private readonly playedDb: Low<Collection<PlayedRecord>>,
+    private readonly authDb: Low<StoredAuthTokens | null>,
   ) {}
 
   static async init(dataDir: string = DEFAULT_DATA_DIR): Promise<DbService> {
     await mkdir(dataDir, { recursive: true });
 
-    const [libraryDb, transactionsDb, playedDb] = await Promise.all([
+    const [libraryDb, transactionsDb, playedDb, authDb] = await Promise.all([
       openCollection<LibraryRecord>(path.join(dataDir, 'library.json')),
       openCollection<TransactionRecord>(path.join(dataDir, 'transactions.json')),
       openCollection<PlayedRecord>(path.join(dataDir, 'played.json')),
+      openValue<StoredAuthTokens | null>(path.join(dataDir, 'auth.json'), null),
     ]);
 
-    return new DbService(libraryDb, transactionsDb, playedDb);
+    return new DbService(libraryDb, transactionsDb, playedDb, authDb);
   }
 
   getLibraryRecord(titleId: string): LibraryRecord | null {
@@ -87,5 +101,14 @@ export class DbService {
     const existing = this.playedDb.data[record.titleId];
     this.playedDb.data[record.titleId] = { ...existing, ...record } as PlayedRecord;
     await this.playedDb.write();
+  }
+
+  getAuthTokens(): StoredAuthTokens | null {
+    return this.authDb.data;
+  }
+
+  async setAuthTokens(tokens: StoredAuthTokens | null): Promise<void> {
+    this.authDb.data = tokens;
+    await this.authDb.write();
   }
 }

@@ -1,26 +1,35 @@
 import express, { type Express } from 'express';
-import { authRouter } from './routes/auth.js';
+import { createAuthRouter } from './routes/auth.js';
 import { DbService } from './db/DbService.js';
 
-const app: Express = express();
 const port = process.env.PORT ?? 3001;
 
-app.use(express.json());
+async function createApp(): Promise<Express> {
+  const app = express();
+  app.use(express.json());
 
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
-
-app.use('/api/auth', authRouter);
-
-if (process.env.NODE_ENV !== 'test') {
-  DbService.init().catch((error) => {
-    console.error('Failed to initialize database', error);
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
   });
 
-  app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-  });
+  const db = await DbService.init(process.env.DATA_DIR);
+  app.use('/api/auth', createAuthRouter(db));
+
+  return app;
 }
 
-export { app };
+const appReady = createApp();
+
+if (process.env.NODE_ENV !== 'test') {
+  appReady
+    .then((app) => {
+      app.listen(port, () => {
+        console.log(`Server running on port ${port}`);
+      });
+    })
+    .catch((error) => {
+      console.error('Failed to start server', error);
+    });
+}
+
+export { appReady as app };
