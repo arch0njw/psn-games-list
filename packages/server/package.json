@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "CHOKIDAR_USEPOLLING=true tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "vitest run",
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@psn-library/shared": "workspace:*",
+    "cors": "^2.8.6",
     "express": "^5.0.0",
     "lowdb": "^7.0.1",
     "node-cache": "^5.1.2",
@@ -20,6 +21,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/node": "^22.0.0",
     "@types/supertest": "^6.0.0",

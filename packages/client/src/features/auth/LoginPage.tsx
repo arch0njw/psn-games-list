@@ -36,28 +36,37 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-4 p-6">
-      <h1 className="text-2xl font-bold">Connect your PSN account</h1>
-      <ol className="list-decimal space-y-2 pl-5 text-sm text-gray-700">
+    <div className="flex flex-col gap-4">
+      <ol className="list-decimal space-y-2 pl-5 text-sm text-muted">
         <li>
           Visit{' '}
           <a
-            className="text-blue-600 underline"
-            href="https://store.playstation.com"
+            className="text-accent-2 underline"
+            href="https://www.playstation.com"
             target="_blank"
             rel="noreferrer"
           >
-            store.playstation.com
+            playstation.com
           </a>{' '}
-          and make sure you&apos;re logged in.
+          and sign in.
         </li>
         <li>
-          Open DevTools (F12), then go to <strong>Application</strong> (Chrome) or{' '}
-          <strong>Storage</strong> (Firefox) → <strong>Cookies</strong> →{' '}
-          <code>https://store.playstation.com</code>.
+          In the <strong className="text-text">same browser tab</strong>, visit{' '}
+          <a
+            className="text-accent-2 underline"
+            href="https://ca.account.sony.com/api/v1/ssocookie"
+            target="_blank"
+            rel="noreferrer"
+          >
+            ca.account.sony.com/api/v1/ssocookie
+          </a>
+          . Because you&apos;re still logged in, it responds with JSON like{' '}
+          <code className="text-text">{'{ "npsso": "<64 character token>", "expires_in": 5184000 }'}</code> instead
+          of a web page. The token is valid for about 60 days (<code className="text-text">expires_in</code> is in
+          seconds).
         </li>
         <li>
-          Copy the value of the <code>npsso</code> cookie.
+          Copy the <code className="text-text">npsso</code> value (without the quotes).
         </li>
         <li>Paste it below and submit.</li>
       </ol>
@@ -68,18 +77,18 @@ export default function LoginPage() {
           onChange={(event) => setNpsso(event.target.value)}
           placeholder="Paste your npsso token"
           autoComplete="off"
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
+          className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <button
           type="submit"
           disabled={mutation.isPending || npsso.trim().length === 0}
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {mutation.isPending ? 'Connecting…' : 'Connect'}
         </button>
       </form>
       {mutation.isError && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {mutation.error instanceof Error ? mutation.error.message : 'Something went wrong.'}
         </p>
       )}

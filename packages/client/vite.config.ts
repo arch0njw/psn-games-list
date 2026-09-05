@@ -10,4 +10,9 @@ export default defineConfig({
       '@psn-library/shared': resolve(__dirname, '../shared/src/index.ts'),
     },
   },
+  server: {
+    // inotify doesn't reliably see changes on a WSL-mounted drive (/mnt/*),
+    // so HMR silently misses edits without polling.
+    watch: { usePolling: true },
+  },
 });
