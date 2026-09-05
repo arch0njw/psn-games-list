@@ -8,8 +8,9 @@ config/app.config.json
 # Flat-file DB (local data, not source)
 /data/
 
-# Design docs kept local-only, not versioned
-/docs/
+# Scratch design/planning docs kept local-only, not versioned
+# (docs/ itself IS tracked — e.g. docs/application-overview.md)
+/docs/design/
 
 # Logs
 logs
@@ -110,6 +111,9 @@ dist
 
 # Sveltekit cache directory
 .svelte-kit/
+
+# Vite dependency pre-bundling cache
+.vite/
 
 # vitepress build output
 **/.vitepress/dist
