@@ -6,6 +6,7 @@ import { Low } from 'lowdb';
 import type {
   LibraryRecord,
   PlayedRecord,
+  RemovedRecord,
   StoredAuthTokens,
   TransactionRecord,
 } from '@psn-library/shared';
@@ -43,27 +44,31 @@ export class DbService {
     private readonly transactionsDb: Low<Collection<TransactionRecord>>,
     private readonly playedDb: Low<Collection<PlayedRecord>>,
     private readonly authDb: Low<StoredAuthTokens | null>,
+    private readonly removedDb: Low<Collection<RemovedRecord>>,
   ) {}
 
   static async init(dataDir: string = DEFAULT_DATA_DIR): Promise<DbService> {
     await mkdir(dataDir, { recursive: true });
 
-    const [libraryDb, transactionsDb, playedDb, authDb] = await Promise.all([
+    const [libraryDb, transactionsDb, playedDb, authDb, removedDb] = await Promise.all([
       openCollection<LibraryRecord>(path.join(dataDir, 'library.json')),
       openCollection<TransactionRecord>(path.join(dataDir, 'transactions.json')),
       openCollection<PlayedRecord>(path.join(dataDir, 'played.json')),
       openValue<StoredAuthTokens | null>(path.join(dataDir, 'auth.json'), null),
+      openCollection<RemovedRecord>(path.join(dataDir, 'removed.json')),
     ]);
 
-    return new DbService(libraryDb, transactionsDb, playedDb, authDb);
+    return new DbService(libraryDb, transactionsDb, playedDb, authDb, removedDb);
   }
 
   getLibraryRecord(titleId: string): LibraryRecord | null {
     return this.libraryDb.data[titleId] ?? null;
   }
 
+  /** Excludes titles present in the `removed` collection — a removal is a durable
+   * local decision that survives re-syncing the raw PSN library data. */
   getAllLibraryRecords(): LibraryRecord[] {
-    return Object.values(this.libraryDb.data);
+    return Object.values(this.libraryDb.data).filter((record) => !(record.titleId in this.removedDb.data));
   }
 
   async upsertLibraryRecord(record: LibraryRecord): Promise<void> {
@@ -71,8 +76,36 @@ export class DbService {
     await this.libraryDb.write();
   }
 
-  getTransactionRecord(titleId: string): TransactionRecord | null {
-    return this.transactionsDb.data[titleId] ?? null;
+  getRemovedRecord(titleId: string): RemovedRecord | null {
+    return this.removedDb.data[titleId] ?? null;
+  }
+
+  getAllRemovedRecords(): RemovedRecord[] {
+    return Object.values(this.removedDb.data);
+  }
+
+  /** Moves a library record to the graveyard. The underlying library.json entry
+   * is left untouched (still the raw record of what PSN reports) — exclusion
+   * from getAllLibraryRecords is what actually hides it. */
+  async removeLibraryRecord(titleId: string): Promise<RemovedRecord | null> {
+    const record = this.getLibraryRecord(titleId);
+    if (!record) return null;
+
+    const removed: RemovedRecord = { ...record, removedAt: new Date().toISOString() };
+    this.removedDb.data[titleId] = removed;
+    await this.removedDb.write();
+    return removed;
+  }
+
+  async restoreLibraryRecord(titleId: string): Promise<boolean> {
+    if (!(titleId in this.removedDb.data)) return false;
+    delete this.removedDb.data[titleId];
+    await this.removedDb.write();
+    return true;
+  }
+
+  getTransactionRecord(productId: string): TransactionRecord | null {
+    return this.transactionsDb.data[productId] ?? null;
   }
 
   getAllTransactionRecords(): TransactionRecord[] {
@@ -80,7 +113,7 @@ export class DbService {
   }
 
   async upsertTransactionRecord(record: TransactionRecord): Promise<void> {
-    this.transactionsDb.data[record.titleId] = record;
+    this.transactionsDb.data[record.productId] = record;
     await this.transactionsDb.write();
   }
 

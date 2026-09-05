@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 describe('DbService.init', () => {
-  it('creates the data directory and the three record collection files', async () => {
+  it('creates the data directory and the record collection files', async () => {
     const dataDir = path.join(await createTempDataDir(), 'nested', 'data');
 
     await DbService.init(dataDir);
@@ -27,7 +27,7 @@ describe('DbService.init', () => {
 
     // auth.json is written lazily on first setAuthTokens call — lowdb's
     // write() no-ops when the in-memory value is still the `null` default.
-    expect(files.sort()).toEqual(['library.json', 'played.json', 'transactions.json']);
+    expect(files.sort()).toEqual(['library.json', 'played.json', 'removed.json', 'transactions.json']);
   });
 });
 
@@ -108,5 +108,63 @@ describe('DbService played collection', () => {
     const db = await DbService.init(await createTempDataDir());
 
     expect(db.getPlayedRecord('UNKNOWN')).toBeNull();
+  });
+});
+
+describe('DbService removed collection (graveyard)', () => {
+  const libraryRecord = {
+    titleId: 'CUSA00001',
+    productId: 'UP0000-CUSA00001_00-EXAMPLE0000000000',
+    name: 'Media Player',
+    imageUrl: null,
+    category: null,
+    platform: 'PS4',
+  };
+
+  it('excludes a removed titleId from getAllLibraryRecords', async () => {
+    const db = await DbService.init(await createTempDataDir());
+    await db.upsertLibraryRecord(libraryRecord);
+
+    expect(db.getAllLibraryRecords()).toHaveLength(1);
+
+    await db.removeLibraryRecord('CUSA00001');
+
+    expect(db.getAllLibraryRecords()).toHaveLength(0);
+  });
+
+  it('keeps the removal even if the library record is re-synced afterward', async () => {
+    const db = await DbService.init(await createTempDataDir());
+    await db.upsertLibraryRecord(libraryRecord);
+    await db.removeLibraryRecord('CUSA00001');
+
+    // simulates a re-sync writing the same PSN data back
+    await db.upsertLibraryRecord(libraryRecord);
+
+    expect(db.getAllLibraryRecords()).toHaveLength(0);
+    expect(db.getAllRemovedRecords()).toHaveLength(1);
+  });
+
+  it('returns null when removing a titleId with no library record', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(await db.removeLibraryRecord('UNKNOWN')).toBeNull();
+  });
+
+  it('restores a removed record back into the library', async () => {
+    const db = await DbService.init(await createTempDataDir());
+    await db.upsertLibraryRecord(libraryRecord);
+    await db.removeLibraryRecord('CUSA00001');
+
+    const restored = await db.restoreLibraryRecord('CUSA00001');
+
+    expect(restored).toBe(true);
+    expect(db.getAllLibraryRecords()).toHaveLength(1);
+    expect(db.getAllRemovedRecords()).toHaveLength(0);
+  });
+
+  it('returns false when restoring a titleId that was never removed', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(await db.restoreLibraryRecord('UNKNOWN')).toBe(false);
   });
 });

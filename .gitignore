@@ -1,8 +1,15 @@
+# Claude files that we don't need to track
+.claude/timelog.jsonl
+.claude/timelog-summary.jsonl
+
 # Local app config (contains secrets)
 config/app.config.json
 
 # Flat-file DB (local data, not source)
 /data/
+
+# Design docs kept local-only, not versioned
+/docs/
 
 # Logs
 logs
