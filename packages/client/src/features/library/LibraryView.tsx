@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   createColumnHelper,
@@ -106,6 +106,27 @@ export default function LibraryView() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set());
+  // Platforms seen this session, retained even if the current library no
+  // longer has any items for one (e.g. after removing every PS5 title) — a
+  // filter option disappearing out from under you, especially mid-selection,
+  // is more confusing than showing it at a count of 0.
+  const [knownPlatforms, setKnownPlatforms] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!library) return;
+    setKnownPlatforms((current) => {
+      const next = new Set(current);
+      let changed = false;
+      for (const record of library) {
+        const platform = record.platform ?? 'Unknown';
+        if (!next.has(platform)) {
+          next.add(platform);
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [library]);
 
   const columns = useMemo(
     () =>
@@ -121,12 +142,13 @@ export default function LibraryView() {
   // (real ecommerce facets often recompute counts per active filter combo).
   const platformCounts = useMemo(() => {
     const counts = new Map<string, number>();
+    for (const platform of knownPlatforms) counts.set(platform, 0);
     for (const record of library ?? []) {
       const platform = record.platform ?? 'Unknown';
       counts.set(platform, (counts.get(platform) ?? 0) + 1);
     }
     return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [library]);
+  }, [library, knownPlatforms]);
 
   const filteredByPlatform = useMemo(() => {
     if (selectedPlatforms.size === 0) return library ?? [];
@@ -185,8 +207,8 @@ export default function LibraryView() {
   }
 
   return (
-    <div className="flex gap-6 p-6">
-      <aside className="w-56 shrink-0 flex flex-col gap-6">
+    <div className="flex h-full gap-6 p-6">
+      <aside className="w-56 shrink-0 flex flex-col gap-6 overflow-y-auto">
         <FacetSection label="Platform" count={selectedPlatforms.size}>
           <ul className="flex flex-col gap-1">
             {platformCounts.map(([platform, count]) => (
@@ -225,8 +247,8 @@ export default function LibraryView() {
         </FacetSection>
       </aside>
 
-      <div className="flex flex-1 flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-hidden">
+        <div className="flex shrink-0 items-center justify-between gap-4">
           <h1 className="text-xl font-semibold text-text">
             Library ({table.getFilteredRowModel().rows.length} of {library.length})
           </h1>
@@ -240,14 +262,14 @@ export default function LibraryView() {
         </div>
 
         {removeFromLibrary.isError && (
-          <p className="text-sm text-danger" role="alert">
+          <p className="shrink-0 text-sm text-danger" role="alert">
             Failed to remove item.
           </p>
         )}
 
-        <div className="overflow-x-auto rounded border border-border">
+        <div className="flex-1 overflow-auto rounded border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-surface-alt text-muted">
+            <thead className="sticky top-0 z-10 bg-surface-alt text-muted">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
@@ -277,7 +299,7 @@ export default function LibraryView() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between text-sm text-muted">
+        <div className="flex shrink-0 items-center justify-between text-sm text-muted">
           <span>
             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()} (
             {table.getFilteredRowModel().rows.length} results)

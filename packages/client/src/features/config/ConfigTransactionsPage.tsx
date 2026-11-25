@@ -4,7 +4,7 @@ export default function ConfigTransactionsPage() {
   const syncTransactions = useSyncTransactions();
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-6 p-6">
+    <div className="mx-auto h-full max-w-lg overflow-y-auto flex flex-col gap-6 p-6">
       <h1 className="text-2xl font-bold text-text">Config — Transactions</h1>
 
       <section className="flex flex-col gap-3 rounded border border-border bg-surface p-4">

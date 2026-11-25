@@ -8,8 +8,8 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-bg text-text">
-      <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3">
+    <div className="flex h-screen flex-col overflow-hidden bg-bg text-text">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-surface px-4 py-3">
         <button
           onClick={() => setMenuOpen((open) => !open)}
           aria-label="Toggle menu"
@@ -24,9 +24,9 @@ export default function Layout() {
         </Link>
       </header>
 
-      <div className="flex">
+      <div className="flex flex-1 overflow-hidden">
         {menuOpen && (
-          <nav className="w-48 shrink-0 border-r border-border bg-surface p-3">
+          <nav className="w-48 shrink-0 overflow-y-auto border-r border-border bg-surface p-3">
             <ul className="flex flex-col gap-1">
               <li>
                 <NavLink to="/" end className={linkClass}>
@@ -57,7 +57,7 @@ export default function Layout() {
           </nav>
         )}
 
-        <main className="flex-1">
+        <main className="flex-1 overflow-hidden">
           <Outlet />
         </main>
       </div>

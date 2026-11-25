@@ -23,7 +23,7 @@ export default function GraveyardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-6">
       <h1 className="text-xl font-semibold text-text">Graveyard ({removed.length})</h1>
 
       <div className="overflow-x-auto rounded border border-border">
