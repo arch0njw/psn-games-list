@@ -20,10 +20,12 @@ function transaction(overrides: Record<string, unknown> = {}) {
     purchaseDetails: {
       productPurchases: [
         {
+          orderItemId: '484357636118',
           productName: 'SIGNALIS',
           skuId: 'UP3864-CUSA34422_00-SIGNALIS0000004A-U002',
           skuType: 'STANDARD',
           total: 0,
+          imageUrlInfos: [{ imageType: 10, imageUrl: 'https://vulcan.dl.playstation.net/signalis.png' }],
         },
       ],
     },
@@ -43,9 +45,13 @@ describe('fetchAllTransactionRecords', () => {
 
     expect(records).toEqual([
       {
+        orderItemId: '484357636118',
+        skuId: 'UP3864-CUSA34422_00-SIGNALIS0000004A-U002',
         productId: 'UP3864-CUSA34422_00-SIGNALIS0000004A',
+        titleId: 'CUSA34422_00',
         name: 'SIGNALIS',
         purchaseDate: '2026-08-22T19:22:38.354Z',
+        imageUrl: 'https://vulcan.dl.playstation.net/signalis.png',
         price: 0,
         currency: null,
       },

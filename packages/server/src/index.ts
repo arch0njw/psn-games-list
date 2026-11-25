@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { createAuthRouter } from './routes/auth.js';
 import { createGraveyardRouter, createLibraryRouter } from './routes/library.js';
+import { createIngestRunsRouter } from './routes/ingestRuns.js';
 import { createSyncRouter } from './routes/sync.js';
 import { DbService } from './db/DbService.js';
 
@@ -33,6 +34,7 @@ async function createApp(): Promise<Express> {
   app.use('/api/library', createLibraryRouter(db));
   app.use('/api/graveyard', createGraveyardRouter(db));
   app.use('/api/sync', createSyncRouter(db));
+  app.use('/api/ingest-runs', createIngestRunsRouter(db));
 
   return app;
 }

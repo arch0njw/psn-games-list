@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LibraryRecord } from '@psn-library/shared';
+import type { GameRecord } from '@psn-library/shared';
 import { API_BASE_URL } from '../../config';
 
-async function fetchLibrary(): Promise<LibraryRecord[]> {
+async function fetchLibrary(): Promise<GameRecord[]> {
   const response = await fetch(`${API_BASE_URL}/api/library`);
   if (!response.ok) {
     throw new Error('Failed to fetch library');

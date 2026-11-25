@@ -27,7 +27,14 @@ describe('DbService.init', () => {
 
     // auth.json is written lazily on first setAuthTokens call — lowdb's
     // write() no-ops when the in-memory value is still the `null` default.
-    expect(files.sort()).toEqual(['library.json', 'played.json', 'removed.json', 'transactions.json']);
+    expect(files.sort()).toEqual([
+      'ingestRuns.json',
+      'library.json',
+      'manualPlayStatus.json',
+      'played.json',
+      'removed.json',
+      'transactions.json',
+    ]);
   });
 });
 

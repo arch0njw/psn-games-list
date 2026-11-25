@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { JSONFile } from 'lowdb/node';
 import { Low } from 'lowdb';
 import type {
+  IngestRun,
   LibraryRecord,
+  ManualPlayStatus,
   PlayedRecord,
   RemovedRecord,
   StoredAuthTokens,
@@ -45,20 +47,24 @@ export class DbService {
     private readonly playedDb: Low<Collection<PlayedRecord>>,
     private readonly authDb: Low<StoredAuthTokens | null>,
     private readonly removedDb: Low<Collection<RemovedRecord>>,
+    private readonly manualPlayDb: Low<Collection<ManualPlayStatus>>,
+    private readonly ingestRunsDb: Low<Collection<IngestRun>>,
   ) {}
 
   static async init(dataDir: string = DEFAULT_DATA_DIR): Promise<DbService> {
     await mkdir(dataDir, { recursive: true });
 
-    const [libraryDb, transactionsDb, playedDb, authDb, removedDb] = await Promise.all([
+    const [libraryDb, transactionsDb, playedDb, authDb, removedDb, manualPlayDb, ingestRunsDb] = await Promise.all([
       openCollection<LibraryRecord>(path.join(dataDir, 'library.json')),
       openCollection<TransactionRecord>(path.join(dataDir, 'transactions.json')),
       openCollection<PlayedRecord>(path.join(dataDir, 'played.json')),
       openValue<StoredAuthTokens | null>(path.join(dataDir, 'auth.json'), null),
       openCollection<RemovedRecord>(path.join(dataDir, 'removed.json')),
+      openCollection<ManualPlayStatus>(path.join(dataDir, 'manualPlayStatus.json')),
+      openCollection<IngestRun>(path.join(dataDir, 'ingestRuns.json')),
     ]);
 
-    return new DbService(libraryDb, transactionsDb, playedDb, authDb, removedDb);
+    return new DbService(libraryDb, transactionsDb, playedDb, authDb, removedDb, manualPlayDb, ingestRunsDb);
   }
 
   getLibraryRecord(titleId: string): LibraryRecord | null {
@@ -104,8 +110,8 @@ export class DbService {
     return true;
   }
 
-  getTransactionRecord(productId: string): TransactionRecord | null {
-    return this.transactionsDb.data[productId] ?? null;
+  getTransactionRecord(orderItemId: string): TransactionRecord | null {
+    return this.transactionsDb.data[orderItemId] ?? null;
   }
 
   getAllTransactionRecords(): TransactionRecord[] {
@@ -113,7 +119,7 @@ export class DbService {
   }
 
   async upsertTransactionRecord(record: TransactionRecord): Promise<void> {
-    this.transactionsDb.data[record.productId] = record;
+    this.transactionsDb.data[record.orderItemId] = record;
     await this.transactionsDb.write();
   }
 
@@ -143,5 +149,29 @@ export class DbService {
   async setAuthTokens(tokens: StoredAuthTokens | null): Promise<void> {
     this.authDb.data = tokens;
     await this.authDb.write();
+  }
+
+  getManualPlayStatus(titleId: string): ManualPlayStatus | null {
+    return this.manualPlayDb.data[titleId] ?? null;
+  }
+
+  getAllManualPlayStatuses(): ManualPlayStatus[] {
+    return Object.values(this.manualPlayDb.data);
+  }
+
+  async setManualPlayStatus(titleId: string, played: boolean): Promise<ManualPlayStatus> {
+    const status: ManualPlayStatus = { titleId, played, updatedAt: new Date().toISOString() };
+    this.manualPlayDb.data[titleId] = status;
+    await this.manualPlayDb.write();
+    return status;
+  }
+
+  getAllIngestRuns(): IngestRun[] {
+    return Object.values(this.ingestRunsDb.data).sort((a, b) => b.runAt.localeCompare(a.runAt));
+  }
+
+  async addIngestRun(run: IngestRun): Promise<void> {
+    this.ingestRunsDb.data[run.id] = run;
+    await this.ingestRunsDb.write();
   }
 }
