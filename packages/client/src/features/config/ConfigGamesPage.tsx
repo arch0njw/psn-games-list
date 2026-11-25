@@ -7,7 +7,7 @@ export default function ConfigGamesPage() {
   const syncLibrary = useSyncLibrary();
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-6 p-6">
+    <div className="mx-auto h-full max-w-lg overflow-y-auto flex flex-col gap-6 p-6">
       <h1 className="text-2xl font-bold text-text">Config — Games</h1>
 
       <section className="rounded border border-border bg-surface p-4">
