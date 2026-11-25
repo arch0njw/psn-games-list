@@ -67,11 +67,6 @@ function buildColumns(
         return value ? new Date(value).toLocaleDateString() : <span className="text-muted">—</span>;
       },
     }),
-    columnHelper.display({
-      id: 'releaseDate',
-      header: 'Release date',
-      cell: () => <span className="text-muted">—</span>,
-    }),
     columnHelper.accessor('played', {
       header: 'Played',
       cell: (info) => (
@@ -165,6 +160,13 @@ export default function LibraryView() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    // Toggling "Played" invalidates and refetches the library query, giving
+    // `data` a new array reference every time — TanStack Table's default
+    // autoResetPageIndex treats any data-reference change like a filter
+    // change and jumps back to page 1. Off here; real filter/search changes
+    // call table.setPageIndex(0) explicitly instead (see togglePlatform,
+    // the search input's onChange, and Clear filters below).
+    autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 25 } },
   });
 
@@ -178,6 +180,7 @@ export default function LibraryView() {
       }
       return next;
     });
+    table.setPageIndex(0);
   }
 
   if (isLoading) {
@@ -213,6 +216,7 @@ export default function LibraryView() {
           onClick={() => {
             setSelectedPlatforms(new Set());
             setGlobalFilter('');
+            table.setPageIndex(0);
           }}
           disabled={selectedPlatforms.size === 0 && globalFilter === ''}
           className="rounded border border-border px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-text disabled:opacity-40"
@@ -266,7 +270,10 @@ export default function LibraryView() {
           <input
             type="text"
             value={globalFilter}
-            onChange={(event) => setGlobalFilter(event.target.value)}
+            onChange={(event) => {
+              setGlobalFilter(event.target.value);
+              table.setPageIndex(0);
+            }}
             placeholder="Search…"
             className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
           />
