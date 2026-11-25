@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { GameRecord } from '@psn-library/shared';
+import type { GameRecord, RemovedGameRecord } from '@psn-library/shared';
 import type { DbService } from '../db/DbService.js';
 import { joinRecords } from '../join/joinRecords.js';
 
@@ -54,11 +54,19 @@ export function createLibraryRouter(db: DbService): Router {
   return router;
 }
 
+function buildRemovedGameRecords(db: DbService): RemovedGameRecord[] {
+  const manualPlayByTitleId = new Map(db.getAllManualPlayStatuses().map((status) => [status.titleId, status.played]));
+  return db.getAllRemovedRecords().map((record) => ({
+    ...record,
+    played: manualPlayByTitleId.get(record.titleId) ?? false,
+  }));
+}
+
 export function createGraveyardRouter(db: DbService): Router {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    res.json(db.getAllRemovedRecords());
+    res.json(buildRemovedGameRecords(db));
   });
 
   router.post('/:titleId/restore', async (req, res) => {
