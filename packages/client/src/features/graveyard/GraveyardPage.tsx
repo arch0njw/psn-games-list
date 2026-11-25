@@ -106,7 +106,6 @@ export default function GraveyardPage() {
 
   useEffect(() => {
     table.setPageIndex(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [globalFilter, sorting]);
 
   useEffect(() => {
@@ -114,7 +113,6 @@ export default function GraveyardPage() {
     if (pageCount > 0 && table.getState().pagination.pageIndex > pageCount - 1) {
       table.setPageIndex(pageCount - 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [removed?.length]);
 
   if (isLoading) {
