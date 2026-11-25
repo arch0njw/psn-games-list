@@ -15,7 +15,7 @@
   "dependencies": {
     "@psn-library/shared": "workspace:*",
     "cors": "^2.8.6",
-    "express": "^5.0.0",
+    "express": "^5.3.0",
     "lowdb": "^7.0.1",
     "node-cache": "^5.1.2",
     "psn-api": "^2.10.5",

@@ -1,5 +1,5 @@
-export * from './types/auth';
-export * from './types/db';
+export * from './types/auth.js';
+export * from './types/db.js';
 
 export interface PsnTitle {
   titleId: string;
