@@ -175,7 +175,6 @@ export default function LibraryView() {
   // toggling Played), not just on genuine filter/sort changes.
   useEffect(() => {
     table.setPageIndex(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [globalFilter, selectedPlatforms, sorting]);
 
   // Removing items can shrink the result set out from under the current page
@@ -186,7 +185,6 @@ export default function LibraryView() {
     if (pageCount > 0 && table.getState().pagination.pageIndex > pageCount - 1) {
       table.setPageIndex(pageCount - 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredByPlatform.length]);
 
   function togglePlatform(platform: string) {
