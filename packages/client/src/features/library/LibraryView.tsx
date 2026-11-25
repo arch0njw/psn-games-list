@@ -209,6 +209,17 @@ export default function LibraryView() {
   return (
     <div className="flex h-full gap-6 p-6">
       <aside className="w-56 shrink-0 flex flex-col gap-6 overflow-y-auto">
+        <button
+          onClick={() => {
+            setSelectedPlatforms(new Set());
+            setGlobalFilter('');
+          }}
+          disabled={selectedPlatforms.size === 0 && globalFilter === ''}
+          className="rounded border border-border px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-text disabled:opacity-40"
+        >
+          Clear filters
+        </button>
+
         <FacetSection label="Platform" count={selectedPlatforms.size}>
           <ul className="flex flex-col gap-1">
             {platformCounts.map(([platform, count]) => (
