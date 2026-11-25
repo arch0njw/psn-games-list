@@ -9,7 +9,12 @@ import { DbService } from './db/DbService.js';
 
 const port = process.env.PORT ?? 3001;
 
-async function createApp(): Promise<Express> {
+interface AppAndDb {
+  app: Express;
+  db: DbService;
+}
+
+async function createApp(): Promise<AppAndDb> {
   const app = express();
   app.use(
     // Vite's dev port drifts (5173, 5174, ...) whenever the default is taken,
@@ -38,14 +43,19 @@ async function createApp(): Promise<Express> {
   app.use('/api/ingest-runs', createIngestRunsRouter(db));
   app.use('/api/transactions', createTransactionsRouter(db));
 
-  return app;
+  return { app, db };
 }
 
-const appReady = createApp();
+const appAndDbReady = createApp();
+const appReady = appAndDbReady.then(({ app }) => app);
+// Exposed for tests that need to manipulate the exact DbService instance the
+// running app reads from (a separately-constructed DbService instance would
+// hold its own, independent in-memory copy — see DbService.init's doc comment).
+const dbReady = appAndDbReady.then(({ db }) => db);
 
 if (process.env.NODE_ENV !== 'test') {
-  appReady
-    .then((app) => {
+  appAndDbReady
+    .then(({ app }) => {
       app.listen(port, () => {
         console.log(`Server running on port ${port}`);
       });
@@ -55,4 +65,4 @@ if (process.env.NODE_ENV !== 'test') {
     });
 }
 
-export { appReady as app };
+export { appReady as app, dbReady as db };

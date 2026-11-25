@@ -35,10 +35,19 @@ function toLibraryRecord(game: PurchasedGame): LibraryRecord {
   };
 }
 
-/** Pages through the full purchased-games library via offset/size, stopping at pageInfo.isLast. */
-export async function fetchAllLibraryRecords(authorization: AuthorizationPayload): Promise<LibraryRecord[]> {
-  const records: LibraryRecord[] = [];
+/**
+ * Pages through the full purchased-games library via offset/size, stopping at
+ * pageInfo.isLast. Calls `onPage` with each page's records as they arrive, so
+ * a caller can persist incrementally — if a later page's request throws, pages
+ * already fetched aren't lost, only the remainder. Returns the total count of
+ * records across all pages that succeeded before any failure.
+ */
+export async function fetchAllLibraryRecords(
+  authorization: AuthorizationPayload,
+  onPage: (records: LibraryRecord[]) => Promise<void> | void,
+): Promise<number> {
   let start = 0;
+  let total = 0;
 
   while (true) {
     const response = await callPersistedQuery<PurchasedGameListResponse>(
@@ -56,11 +65,13 @@ export async function fetchAllLibraryRecords(authorization: AuthorizationPayload
     );
 
     const { games, pageInfo } = response.data.purchasedTitlesRetrieve;
-    records.push(...games.map(toLibraryRecord));
+    const records = games.map(toLibraryRecord);
+    await onPage(records);
+    total += records.length;
 
     if (pageInfo.isLast || games.length === 0) break;
     start += PAGE_SIZE;
   }
 
-  return records;
+  return total;
 }

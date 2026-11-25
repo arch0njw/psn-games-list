@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TransactionRecord } from '@psn-library/shared';
 
 vi.mock('psn-api', () => ({ call: vi.fn() }));
 
@@ -12,6 +13,16 @@ const authorization = { accessToken: 'access-token' };
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+/** Collects every page onPage receives into one flat array, for tests that
+ * only care about the end result rather than the incremental delivery. */
+async function collectAllPages(): Promise<TransactionRecord[]> {
+  const records: TransactionRecord[] = [];
+  await fetchAllTransactionRecords(authorization, (page) => {
+    records.push(...page);
+  });
+  return records;
+}
 
 function transaction(overrides: Record<string, unknown> = {}) {
   return {
@@ -41,7 +52,7 @@ describe('fetchAllTransactionRecords', () => {
       },
     });
 
-    const records = await fetchAllTransactionRecords(authorization);
+    const records = await collectAllPages();
 
     expect(records).toEqual([
       {
@@ -83,7 +94,7 @@ describe('fetchAllTransactionRecords', () => {
       },
     });
 
-    const records = await fetchAllTransactionRecords(authorization);
+    const records = await collectAllPages();
 
     expect(records).toEqual([]);
   });
@@ -105,7 +116,7 @@ describe('fetchAllTransactionRecords', () => {
         },
       });
 
-    const records = await fetchAllTransactionRecords(authorization);
+    const records = await collectAllPages();
 
     expect(records).toHaveLength(1);
     expect(mockCall).toHaveBeenCalledTimes(2);
@@ -113,5 +124,50 @@ describe('fetchAllTransactionRecords', () => {
     const secondCallUrl = new URL(mockCall.mock.calls[1][0].url);
     const secondVariables = JSON.parse(secondCallUrl.searchParams.get('variables')!);
     expect(secondVariables.endDate).toBe('2025-05-09T21:55:11.014Z');
+  });
+
+  it('delivers each page via onPage as it arrives, so a later page failing does not discard earlier ones', async () => {
+    mockCall
+      .mockResolvedValueOnce({
+        data: {
+          transactionHistoryRetrieve: {
+            hasMore: true,
+            nextEndDate: '2025-05-09T21:55:11.014Z',
+            transactions: [transaction()],
+          },
+        },
+      })
+      .mockRejectedValueOnce(new Error('network blip'));
+
+    const receivedPages: TransactionRecord[][] = [];
+
+    await expect(
+      fetchAllTransactionRecords(authorization, (page) => {
+        receivedPages.push(page);
+      }),
+    ).rejects.toThrow('network blip');
+
+    expect(receivedPages).toHaveLength(1);
+    expect(receivedPages[0]).toHaveLength(1);
+  });
+
+  it('resolves to the total record count across all pages', async () => {
+    mockCall
+      .mockResolvedValueOnce({
+        data: {
+          transactionHistoryRetrieve: {
+            hasMore: true,
+            nextEndDate: '2025-05-09T21:55:11.014Z',
+            transactions: [transaction()],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { transactionHistoryRetrieve: { hasMore: false, nextEndDate: null, transactions: [transaction()] } },
+      });
+
+    const total = await fetchAllTransactionRecords(authorization, () => {});
+
+    expect(total).toBe(2);
   });
 });

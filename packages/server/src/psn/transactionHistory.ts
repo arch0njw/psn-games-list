@@ -21,12 +21,19 @@ interface TransactionHistoryResponse {
   };
 }
 
-/** Pages backward through PSN's transaction history until `hasMore` is false. */
+/**
+ * Pages backward through PSN's transaction history until `hasMore` is false.
+ * Calls `onPage` with each page's records as they arrive, so a caller can
+ * persist incrementally — if a later page's request throws, pages already
+ * fetched aren't lost, only the remainder. Returns the total count of records
+ * across all pages that succeeded before any failure.
+ */
 export async function fetchAllTransactionRecords(
   authorization: AuthorizationPayload,
-): Promise<TransactionRecord[]> {
-  const records: TransactionRecord[] = [];
+  onPage: (records: TransactionRecord[]) => Promise<void> | void,
+): Promise<number> {
   let endDate = new Date().toISOString();
+  let total = 0;
 
   while (true) {
     const response = await callPersistedQuery<TransactionHistoryResponse>(
@@ -37,11 +44,13 @@ export async function fetchAllTransactionRecords(
     );
 
     const { hasMore, nextEndDate, transactions } = response.data.transactionHistoryRetrieve;
-    records.push(...transactionsToRecords(transactions));
+    const records = transactionsToRecords(transactions);
+    await onPage(records);
+    total += records.length;
 
     if (!hasMore || !nextEndDate) break;
     endDate = nextEndDate;
   }
 
-  return records;
+  return total;
 }
