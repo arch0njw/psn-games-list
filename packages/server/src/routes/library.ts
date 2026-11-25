@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { GameRecord, RemovedGameRecord } from '@psn-library/shared';
 import type { DbService } from '../db/DbService.js';
 import { joinRecords } from '../join/joinRecords.js';
-import { isUnsafeObjectKey } from '../validation.js';
+import { isValidTitleId } from '../validation.js';
 
 function buildGameRecords(db: DbService): GameRecord[] {
   const library = db.getAllLibraryRecords();
@@ -34,7 +34,7 @@ export function createLibraryRouter(db: DbService): Router {
   });
 
   router.post('/:titleId/remove', async (req, res) => {
-    if (isUnsafeObjectKey(req.params.titleId)) {
+    if (!isValidTitleId(req.params.titleId)) {
       res.status(400).json({ error: 'Invalid titleId.' });
       return;
     }
@@ -47,7 +47,7 @@ export function createLibraryRouter(db: DbService): Router {
   });
 
   router.post('/:titleId/played', async (req, res) => {
-    if (isUnsafeObjectKey(req.params.titleId)) {
+    if (!isValidTitleId(req.params.titleId)) {
       res.status(400).json({ error: 'Invalid titleId.' });
       return;
     }
@@ -79,7 +79,7 @@ export function createGraveyardRouter(db: DbService): Router {
   });
 
   router.post('/:titleId/restore', async (req, res) => {
-    if (isUnsafeObjectKey(req.params.titleId)) {
+    if (!isValidTitleId(req.params.titleId)) {
       res.status(400).json({ error: 'Invalid titleId.' });
       return;
     }

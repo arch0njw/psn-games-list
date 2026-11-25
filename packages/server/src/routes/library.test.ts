@@ -48,8 +48,8 @@ describe('POST /api/library/:titleId/remove', () => {
     expect(libraryResponse.body.find((r: { titleId: string }) => r.titleId === 'CUSA00001_00')).toBeUndefined();
   });
 
-  it('returns 404 for a titleId with no library record', async () => {
-    const response = await request(app).post('/api/library/UNKNOWN/remove');
+  it('returns 404 for a validly-shaped titleId with no library record', async () => {
+    const response = await request(app).post('/api/library/ZZZZ99999_99/remove');
     expect(response.status).toBe(404);
   });
 

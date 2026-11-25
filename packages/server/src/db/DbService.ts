@@ -13,7 +13,7 @@ import type {
   StoredAuthTokens,
   TransactionRecord,
 } from '@psn-library/shared';
-import { isUnsafeObjectKey } from '../validation.js';
+import { isValidOrderItemId, isValidTitleId } from '../validation.js';
 
 type Collection<T> = Record<string, T>;
 
@@ -81,7 +81,7 @@ export class DbService {
   }
 
   getLibraryRecord(titleId: string): LibraryRecord | null {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     return this.libraryDb.data[titleId] ?? null;
   }
 
@@ -92,13 +92,13 @@ export class DbService {
   }
 
   async upsertLibraryRecord(record: LibraryRecord): Promise<void> {
-    if (isUnsafeObjectKey(record.titleId)) return;
+    if (!isValidTitleId(record.titleId)) return;
     this.libraryDb.data[record.titleId] = record;
     await this.libraryDb.write();
   }
 
   getRemovedRecord(titleId: string): RemovedRecord | null {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     return this.removedDb.data[titleId] ?? null;
   }
 
@@ -110,7 +110,7 @@ export class DbService {
    * is left untouched (still the raw record of what PSN reports) — exclusion
    * from getAllLibraryRecords is what actually hides it. */
   async removeLibraryRecord(titleId: string): Promise<RemovedRecord | null> {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     const record = this.getLibraryRecord(titleId);
     if (!record) return null;
 
@@ -121,7 +121,7 @@ export class DbService {
   }
 
   async restoreLibraryRecord(titleId: string): Promise<boolean> {
-    if (isUnsafeObjectKey(titleId)) return false;
+    if (!isValidTitleId(titleId)) return false;
     if (!(titleId in this.removedDb.data)) return false;
     delete this.removedDb.data[titleId];
     await this.removedDb.write();
@@ -129,7 +129,7 @@ export class DbService {
   }
 
   getTransactionRecord(orderItemId: string): TransactionRecord | null {
-    if (isUnsafeObjectKey(orderItemId)) return null;
+    if (!isValidOrderItemId(orderItemId)) return null;
     return this.transactionsDb.data[orderItemId] ?? null;
   }
 
@@ -138,13 +138,13 @@ export class DbService {
   }
 
   async upsertTransactionRecord(record: TransactionRecord): Promise<void> {
-    if (isUnsafeObjectKey(record.orderItemId)) return;
+    if (!isValidOrderItemId(record.orderItemId)) return;
     this.transactionsDb.data[record.orderItemId] = record;
     await this.transactionsDb.write();
   }
 
   getPlayedRecord(titleId: string): PlayedRecord | null {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     return this.playedDb.data[titleId] ?? null;
   }
 
@@ -158,7 +158,7 @@ export class DbService {
    * already populated.
    */
   async upsertPlayedRecord(record: Partial<PlayedRecord> & { titleId: string }): Promise<void> {
-    if (isUnsafeObjectKey(record.titleId)) return;
+    if (!isValidTitleId(record.titleId)) return;
     const existing = this.playedDb.data[record.titleId];
     this.playedDb.data[record.titleId] = { ...existing, ...record } as PlayedRecord;
     await this.playedDb.write();
@@ -174,7 +174,7 @@ export class DbService {
   }
 
   getManualPlayStatus(titleId: string): ManualPlayStatus | null {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     return this.manualPlayDb.data[titleId] ?? null;
   }
 
@@ -183,7 +183,7 @@ export class DbService {
   }
 
   async setManualPlayStatus(titleId: string, played: boolean): Promise<ManualPlayStatus | null> {
-    if (isUnsafeObjectKey(titleId)) return null;
+    if (!isValidTitleId(titleId)) return null;
     const status: ManualPlayStatus = { titleId, played, updatedAt: new Date().toISOString() };
     this.manualPlayDb.data[titleId] = status;
     await this.manualPlayDb.write();
@@ -194,8 +194,9 @@ export class DbService {
     return Object.values(this.ingestRunsDb.data).sort((a, b) => b.runAt.localeCompare(a.runAt));
   }
 
+  // run.id is a server-generated ISO timestamp (never a route param), so it
+  // doesn't need the titleId/orderItemId allowlist checks above.
   async addIngestRun(run: IngestRun): Promise<void> {
-    if (isUnsafeObjectKey(run.id)) return;
     this.ingestRunsDb.data[run.id] = run;
     await this.ingestRunsDb.write();
   }
