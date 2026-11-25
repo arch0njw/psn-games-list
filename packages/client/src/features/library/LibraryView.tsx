@@ -163,12 +163,31 @@ export default function LibraryView() {
     // Toggling "Played" invalidates and refetches the library query, giving
     // `data` a new array reference every time — TanStack Table's default
     // autoResetPageIndex treats any data-reference change like a filter
-    // change and jumps back to page 1. Off here; real filter/search changes
-    // call table.setPageIndex(0) explicitly instead (see togglePlatform,
-    // the search input's onChange, and Clear filters below).
+    // change and jumps back to page 1. Off here; the two effects below
+    // handle the cases that actually warrant a page change.
     autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 25 } },
   });
+
+  // Real filter/sort reconfiguration always jumps back to page 1 — this
+  // mirrors TanStack Table's built-in autoResetPageIndex, which had to be
+  // turned off above because it also fires on every data refetch (e.g.
+  // toggling Played), not just on genuine filter/sort changes.
+  useEffect(() => {
+    table.setPageIndex(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [globalFilter, selectedPlatforms, sorting]);
+
+  // Removing items can shrink the result set out from under the current page
+  // (e.g. removing every row on page 3) — clamp back into range instead of
+  // leaving an empty page with no automatic recovery.
+  useEffect(() => {
+    const pageCount = table.getPageCount();
+    if (pageCount > 0 && table.getState().pagination.pageIndex > pageCount - 1) {
+      table.setPageIndex(pageCount - 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredByPlatform.length]);
 
   function togglePlatform(platform: string) {
     setSelectedPlatforms((current) => {
@@ -180,7 +199,6 @@ export default function LibraryView() {
       }
       return next;
     });
-    table.setPageIndex(0);
   }
 
   if (isLoading) {
@@ -216,7 +234,6 @@ export default function LibraryView() {
           onClick={() => {
             setSelectedPlatforms(new Set());
             setGlobalFilter('');
-            table.setPageIndex(0);
           }}
           disabled={selectedPlatforms.size === 0 && globalFilter === ''}
           className="rounded border border-border px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-text disabled:opacity-40"
@@ -270,10 +287,7 @@ export default function LibraryView() {
           <input
             type="text"
             value={globalFilter}
-            onChange={(event) => {
-              setGlobalFilter(event.target.value);
-              table.setPageIndex(0);
-            }}
+            onChange={(event) => setGlobalFilter(event.target.value)}
             placeholder="Search…"
             className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
           />
