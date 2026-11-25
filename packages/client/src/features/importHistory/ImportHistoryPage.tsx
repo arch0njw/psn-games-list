@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { IngestRun, TransactionRecord } from '@psn-library/shared';
 import { useImportHistory } from './useImportHistory';
+import { useTransactions } from './useTransactions';
 
 function StatTile({ n, label, tone }: { n: number; label: string; tone?: 'warn' | 'default' }) {
   return (
@@ -41,7 +42,23 @@ function RecordTable({ records }: { records: TransactionRecord[] }) {
   );
 }
 
-function RunDetails({ run }: { run: IngestRun }) {
+function RunDetails({ run, transactionsById }: { run: IngestRun; transactionsById: Map<string, TransactionRecord> }) {
+  const alreadyPresent = run.alreadyPresentOrderItemIds.map(
+    (orderItemId): TransactionRecord =>
+      transactionsById.get(orderItemId) ?? {
+        orderItemId,
+        skuId: '',
+        productId: '',
+        titleId: '',
+        name: '(no longer in transactions.json)',
+        purchaseDate: null,
+        imageUrl: null,
+        price: null,
+        currency: null,
+      },
+  );
+
+
   return (
     <div className="flex flex-col gap-4 border-t border-border p-4">
       <div>
@@ -97,14 +114,8 @@ function RunDetails({ run }: { run: IngestRun }) {
       </div>
 
       <div>
-        <h3 className="mb-1 text-sm font-semibold text-text">
-          Already present ({run.alreadyPresentOrderItemIds.length})
-        </h3>
-        {run.alreadyPresentOrderItemIds.length === 0 ? (
-          <p className="text-sm text-muted">None.</p>
-        ) : (
-          <p className="break-all text-xs text-muted">{run.alreadyPresentOrderItemIds.join(', ')}</p>
-        )}
+        <h3 className="mb-1 text-sm font-semibold text-text">Already present ({alreadyPresent.length})</h3>
+        <RecordTable records={alreadyPresent} />
       </div>
 
       <div>
@@ -140,7 +151,13 @@ function RunDetails({ run }: { run: IngestRun }) {
 
 export default function ImportHistoryPage() {
   const { data: runs, isLoading, isError } = useImportHistory();
+  const { data: transactions } = useTransactions();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const transactionsById = useMemo(
+    () => new Map((transactions ?? []).map((record) => [record.orderItemId, record])),
+    [transactions],
+  );
 
   if (isLoading) {
     return <div className="p-6 text-muted">Loading…</div>;
@@ -191,7 +208,7 @@ export default function ImportHistoryPage() {
               {hasConflicts && !expanded && (
                 <p className="px-4 pb-3 text-xs text-danger">Has unresolved conflicts — expand for details.</p>
               )}
-              {expanded && <RunDetails run={run} />}
+              {expanded && <RunDetails run={run} transactionsById={transactionsById} />}
             </div>
           );
         })}

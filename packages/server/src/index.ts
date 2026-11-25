@@ -4,6 +4,7 @@ import { createAuthRouter } from './routes/auth.js';
 import { createGraveyardRouter, createLibraryRouter } from './routes/library.js';
 import { createIngestRunsRouter } from './routes/ingestRuns.js';
 import { createSyncRouter } from './routes/sync.js';
+import { createTransactionsRouter } from './routes/transactions.js';
 import { DbService } from './db/DbService.js';
 
 const port = process.env.PORT ?? 3001;
@@ -35,6 +36,7 @@ async function createApp(): Promise<Express> {
   app.use('/api/graveyard', createGraveyardRouter(db));
   app.use('/api/sync', createSyncRouter(db));
   app.use('/api/ingest-runs', createIngestRunsRouter(db));
+  app.use('/api/transactions', createTransactionsRouter(db));
 
   return app;
 }
