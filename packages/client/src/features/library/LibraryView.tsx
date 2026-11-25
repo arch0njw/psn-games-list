@@ -11,11 +11,12 @@ import {
 } from '@tanstack/react-table';
 import type { SortingState } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
-import type { LibraryRecord } from '@psn-library/shared';
+import type { GameRecord } from '@psn-library/shared';
 import { useLibrary } from './useLibrary';
 import { useRemoveFromLibrary } from './useRemoveFromLibrary';
+import { useSetPlayed } from './useSetPlayed';
 
-const columnHelper = createColumnHelper<LibraryRecord>();
+const columnHelper = createColumnHelper<GameRecord>();
 
 function FacetSection({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +37,10 @@ function FacetSection({ label, count, children }: { label: string; count: number
   );
 }
 
-function buildColumns(onRemove: (titleId: string) => void) {
+function buildColumns(
+  onRemove: (titleId: string) => void,
+  onTogglePlayed: (titleId: string, played: boolean) => void,
+) {
   return [
     columnHelper.accessor('imageUrl', {
       header: '',
@@ -56,15 +60,28 @@ function buildColumns(onRemove: (titleId: string) => void) {
       header: 'Platform',
       cell: (info) => info.getValue() ?? '—',
     }),
-    columnHelper.display({
-      id: 'purchaseDate',
+    columnHelper.accessor('purchaseDate', {
       header: 'Purchase date',
-      cell: () => <span className="text-muted">—</span>,
+      cell: (info) => {
+        const value = info.getValue();
+        return value ? new Date(value).toLocaleDateString() : <span className="text-muted">—</span>;
+      },
     }),
     columnHelper.display({
       id: 'releaseDate',
       header: 'Release date',
       cell: () => <span className="text-muted">—</span>,
+    }),
+    columnHelper.accessor('played', {
+      header: 'Played',
+      cell: (info) => (
+        <input
+          type="checkbox"
+          checked={info.getValue()}
+          onChange={(event) => onTogglePlayed(info.row.original.titleId, event.target.checked)}
+          className="accent-accent"
+        />
+      ),
     }),
     columnHelper.display({
       id: 'actions',
@@ -85,11 +102,19 @@ function buildColumns(onRemove: (titleId: string) => void) {
 export default function LibraryView() {
   const { data: library, isLoading, isError } = useLibrary();
   const removeFromLibrary = useRemoveFromLibrary();
+  const setPlayed = useSetPlayed();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set());
 
-  const columns = useMemo(() => buildColumns((titleId) => removeFromLibrary.mutate(titleId)), [removeFromLibrary]);
+  const columns = useMemo(
+    () =>
+      buildColumns(
+        (titleId) => removeFromLibrary.mutate(titleId),
+        (titleId, played) => setPlayed.mutate({ titleId, played }),
+      ),
+    [removeFromLibrary, setPlayed],
+  );
 
   // Facet counts are computed from the full library, independent of the
   // search box and platform selection — a deliberate simplification for now

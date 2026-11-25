@@ -48,6 +48,11 @@ export default function Layout() {
                   Graveyard
                 </NavLink>
               </li>
+              <li>
+                <NavLink to="/import-history" className={linkClass}>
+                  Import History
+                </NavLink>
+              </li>
             </ul>
           </nav>
         )}
