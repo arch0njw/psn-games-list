@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   createColumnHelper,
   flexRender,
@@ -95,10 +95,27 @@ export default function GraveyardPage() {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    // Off because toggling Played/restoring refetches the graveyard query,
+    // giving `data` a new array reference that the default autoResetPageIndex
+    // would otherwise treat as a filter change. The two effects below handle
+    // the cases that actually warrant a page change — see LibraryView.tsx,
+    // which has the same pattern (and the sort/remove gap this one started with).
     autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 25 } },
   });
+
+  useEffect(() => {
+    table.setPageIndex(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [globalFilter, sorting]);
+
+  useEffect(() => {
+    const pageCount = table.getPageCount();
+    if (pageCount > 0 && table.getState().pagination.pageIndex > pageCount - 1) {
+      table.setPageIndex(pageCount - 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [removed?.length]);
 
   if (isLoading) {
     return <div className="p-6 text-muted">Loading…</div>;
@@ -126,10 +143,7 @@ export default function GraveyardPage() {
         <input
           type="text"
           value={globalFilter}
-          onChange={(event) => {
-            setGlobalFilter(event.target.value);
-            table.setPageIndex(0);
-          }}
+          onChange={(event) => setGlobalFilter(event.target.value)}
           placeholder="Search…"
           className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
         />
