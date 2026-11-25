@@ -24,13 +24,21 @@ export function createSyncRouter(db: DbService): Router {
       return;
     }
 
+    let synced = 0;
     try {
-      const records = await fetchAllLibraryRecords(authorization);
-      await Promise.all(records.map((record) => db.upsertLibraryRecord(record)));
-      res.json({ synced: records.length } satisfies SyncResult);
+      const total = await fetchAllLibraryRecords(authorization, async (records) => {
+        await Promise.all(records.map((record) => db.upsertLibraryRecord(record)));
+        synced += records.length;
+      });
+      res.json({ synced: total } satisfies SyncResult);
     } catch (error) {
       console.error('Library sync failed', error);
-      res.status(502).json({ synced: 0, error: 'Failed to sync library from PlayStation Network.' } satisfies SyncResult);
+      // `synced` reflects however many pages were persisted before the
+      // failure — a transient error partway through a 200+ title fetch no
+      // longer discards everything already fetched.
+      res
+        .status(502)
+        .json({ synced, error: 'Failed to sync library from PlayStation Network.' } satisfies SyncResult);
     }
   });
 
@@ -41,15 +49,18 @@ export function createSyncRouter(db: DbService): Router {
       return;
     }
 
+    let synced = 0;
     try {
-      const records = await fetchAllTransactionRecords(authorization);
-      await Promise.all(records.map((record) => db.upsertTransactionRecord(record)));
-      res.json({ synced: records.length } satisfies SyncResult);
+      const total = await fetchAllTransactionRecords(authorization, async (records) => {
+        await Promise.all(records.map((record) => db.upsertTransactionRecord(record)));
+        synced += records.length;
+      });
+      res.json({ synced: total } satisfies SyncResult);
     } catch (error) {
       console.error('Transaction sync failed', error);
       res
         .status(502)
-        .json({ synced: 0, error: 'Failed to sync transaction history from PlayStation Network.' } satisfies SyncResult);
+        .json({ synced, error: 'Failed to sync transaction history from PlayStation Network.' } satisfies SyncResult);
     }
   });
 

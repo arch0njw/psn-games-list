@@ -1,36 +1,22 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { exchangeAccessCodeForAuthTokens, exchangeNpssoForAccessCode } from 'psn-api';
-import type { AuthStatus, StoredAuthTokens } from '@psn-library/shared';
+import type { AuthStatus } from '@psn-library/shared';
 import type { DbService } from '../db/DbService.js';
 
 const npssoSubmissionSchema = z.object({
   npsso: z.string().min(1, 'npsso is required'),
 });
 
-let currentTokens: StoredAuthTokens | null = null;
-
-/** Test-only hook to reset in-memory auth state between test cases. */
-export function resetAuthStateForTests(): void {
-  currentTokens = null;
-}
-
-function getAuthStatus(): AuthStatus {
-  if (!currentTokens || currentTokens.expiresAt <= Date.now()) {
+function getAuthStatus(db: DbService): AuthStatus {
+  const tokens = db.getAuthTokens();
+  if (!tokens || tokens.expiresAt <= Date.now()) {
     return { authenticated: false };
   }
-  return { authenticated: true, expiresAt: new Date(currentTokens.expiresAt).toISOString() };
+  return { authenticated: true, expiresAt: new Date(tokens.expiresAt).toISOString() };
 }
 
-/**
- * Hydrates in-memory auth state from disk once at router construction, so a
- * server restart doesn't force the user to re-paste their npsso token.
- */
 export function createAuthRouter(db: DbService): Router {
-  if (!currentTokens) {
-    currentTokens = db.getAuthTokens();
-  }
-
   const router = Router();
 
   router.post('/npsso', async (req, res) => {
@@ -44,14 +30,13 @@ export function createAuthRouter(db: DbService): Router {
       const accessCode = await exchangeNpssoForAccessCode(parseResult.data.npsso);
       const authTokens = await exchangeAccessCodeForAuthTokens(accessCode);
 
-      currentTokens = {
+      await db.setAuthTokens({
         accessToken: authTokens.accessToken,
         refreshToken: authTokens.refreshToken,
         expiresAt: Date.now() + authTokens.expiresIn * 1000,
-      };
-      await db.setAuthTokens(currentTokens);
+      });
 
-      res.json(getAuthStatus());
+      res.json(getAuthStatus(db));
     } catch (error) {
       console.error('NPSSO exchange failed', error);
       res.status(401).json({
@@ -61,7 +46,7 @@ export function createAuthRouter(db: DbService): Router {
   });
 
   router.get('/status', (_req, res) => {
-    res.json(getAuthStatus());
+    res.json(getAuthStatus(db));
   });
 
   return router;

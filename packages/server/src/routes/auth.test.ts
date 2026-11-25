@@ -8,16 +8,18 @@ vi.mock('psn-api', () => ({
 }));
 
 import { exchangeAccessCodeForAuthTokens, exchangeNpssoForAccessCode } from 'psn-api';
-import { app as appReady } from '../index.js';
-import { resetAuthStateForTests } from './auth.js';
+import { app as appReady, db as dbReady } from '../index.js';
+import type { DbService } from '../db/DbService.js';
 
 const mockExchangeNpsso = vi.mocked(exchangeNpssoForAccessCode);
 const mockExchangeAccessCode = vi.mocked(exchangeAccessCodeForAuthTokens);
 
 let app: Express;
+let db: DbService;
 
 beforeAll(async () => {
   app = await appReady;
+  db = await dbReady;
 });
 
 const validAuthTokensResponse = {
@@ -30,8 +32,8 @@ const validAuthTokensResponse = {
   tokenType: 'bearer',
 };
 
-beforeEach(() => {
-  resetAuthStateForTests();
+beforeEach(async () => {
+  await db.setAuthTokens(null);
   vi.clearAllMocks();
 });
 

@@ -175,3 +175,77 @@ describe('DbService removed collection (graveyard)', () => {
     expect(await db.restoreLibraryRecord('UNKNOWN')).toBe(false);
   });
 });
+
+describe('DbService rejects unsafe object keys (prototype pollution)', () => {
+  // DbService's collections are plain objects persisted as JSON; bracket-
+  // assigning a key of "__proto__" doesn't create an own property — it sets
+  // the object's actual prototype, corrupting every plain object in the
+  // process. titleId/orderItemId ultimately trace back to request params, so
+  // every write path that indexes a collection by one must refuse these keys.
+  const libraryRecord = {
+    titleId: '__proto__',
+    productId: 'UP0000-EVIL-EXAMPLE0000000000',
+    name: 'Malicious',
+    imageUrl: null,
+    category: null,
+    platform: 'PS4',
+  };
+
+  it('upsertLibraryRecord silently refuses a "__proto__" titleId and does not pollute Object.prototype', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    await db.upsertLibraryRecord(libraryRecord);
+
+    expect(db.getAllLibraryRecords()).toHaveLength(0);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('removeLibraryRecord returns null for a "__proto__" titleId instead of operating on it', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(await db.removeLibraryRecord('__proto__')).toBeNull();
+    expect(await db.removeLibraryRecord('constructor')).toBeNull();
+  });
+
+  it('restoreLibraryRecord returns false for unsafe keys', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(await db.restoreLibraryRecord('__proto__')).toBe(false);
+    expect(await db.restoreLibraryRecord('prototype')).toBe(false);
+  });
+
+  it('setManualPlayStatus returns null for unsafe keys and does not persist anything', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(await db.setManualPlayStatus('__proto__', true)).toBeNull();
+    expect(db.getAllManualPlayStatuses()).toHaveLength(0);
+  });
+
+  it('upsertTransactionRecord silently refuses a "__proto__" orderItemId', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    await db.upsertTransactionRecord({
+      orderItemId: '__proto__',
+      skuId: 'EVIL',
+      productId: 'EVIL',
+      titleId: 'EVIL',
+      name: 'Malicious',
+      purchaseDate: null,
+      imageUrl: null,
+      price: null,
+      currency: null,
+    });
+
+    expect(db.getAllTransactionRecords()).toHaveLength(0);
+  });
+
+  it('get* lookups return null for unsafe keys rather than reflecting the prototype object', async () => {
+    const db = await DbService.init(await createTempDataDir());
+
+    expect(db.getLibraryRecord('__proto__')).toBeNull();
+    expect(db.getRemovedRecord('__proto__')).toBeNull();
+    expect(db.getTransactionRecord('__proto__')).toBeNull();
+    expect(db.getPlayedRecord('__proto__')).toBeNull();
+    expect(db.getManualPlayStatus('__proto__')).toBeNull();
+  });
+});
