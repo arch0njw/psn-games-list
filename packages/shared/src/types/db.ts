@@ -52,6 +52,12 @@ export interface RemovedRecord extends LibraryRecord {
   removedAt: string;
 }
 
+/** RemovedRecord with its manual played status attached — API-facing shape for
+ * the Graveyard page, mirroring GameRecord's relationship to LibraryRecord. */
+export interface RemovedGameRecord extends RemovedRecord {
+  played: boolean;
+}
+
 /**
  * A manual "have I played this" toggle, independent of PlayedRecord (which is
  * for real PSN play-history data — not populated by anything yet). Lets the

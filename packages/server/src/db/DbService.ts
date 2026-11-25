@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,18 +26,29 @@ const DEFAULT_DATA_DIR = path.resolve(currentDir, '../../../../data');
  * `NODE_ENV=test` and never persists a freshly-created file to disk even
  * outside tests — so collections are built directly here to keep dev/test
  * behavior consistent and guarantee the JSON file exists after init.
+ *
+ * Only writes when the file doesn't exist yet (first-ever run). Writing
+ * unconditionally on every init is a real hazard: more than one Node process
+ * can hold a DbService at once (the dev server plus a one-off script like
+ * ingest-transactions.ts), and a blanket write-back replays whatever this
+ * process read at its own startup — silently clobbering a change another
+ * process made to the same file afterward (e.g. a concurrent "Remove" in the
+ * running app reverting because a script's init overwrote removed.json with
+ * its own, now-stale, in-memory copy).
  */
 async function openCollection<T>(filePath: string): Promise<Low<Collection<T>>> {
+  const isNew = !existsSync(filePath);
   const db = new Low<Collection<T>>(new JSONFile(filePath), {});
   await db.read();
-  await db.write();
+  if (isNew) await db.write();
   return db;
 }
 
 async function openValue<T>(filePath: string, defaultValue: T): Promise<Low<T>> {
+  const isNew = !existsSync(filePath);
   const db = new Low<T>(new JSONFile(filePath), defaultValue);
   await db.read();
-  await db.write();
+  if (isNew) await db.write();
   return db;
 }
 

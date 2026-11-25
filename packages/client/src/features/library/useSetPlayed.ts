@@ -19,6 +19,7 @@ export function useSetPlayed() {
     mutationFn: setPlayed,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['library'] });
+      queryClient.invalidateQueries({ queryKey: ['graveyard'] });
     },
   });
 }

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { RemovedRecord } from '@psn-library/shared';
+import type { RemovedGameRecord } from '@psn-library/shared';
 import { API_BASE_URL } from '../../config';
 
-async function fetchGraveyard(): Promise<RemovedRecord[]> {
+async function fetchGraveyard(): Promise<RemovedGameRecord[]> {
   const response = await fetch(`${API_BASE_URL}/api/graveyard`);
   if (!response.ok) {
     throw new Error('Failed to fetch graveyard');

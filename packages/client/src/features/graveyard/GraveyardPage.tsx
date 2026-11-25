@@ -1,9 +1,104 @@
+import { useMemo, useState } from 'react';
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
+import type { RemovedGameRecord } from '@psn-library/shared';
 import { useGraveyard } from './useGraveyard';
 import { useRestoreFromGraveyard } from './useRestoreFromGraveyard';
+import { useSetPlayed } from '../library/useSetPlayed';
+
+const columnHelper = createColumnHelper<RemovedGameRecord>();
+
+function buildColumns(
+  onRestore: (titleId: string) => void,
+  onTogglePlayed: (titleId: string, played: boolean) => void,
+) {
+  return [
+    columnHelper.accessor('imageUrl', {
+      header: '',
+      enableSorting: false,
+      cell: (info) =>
+        info.getValue() ? (
+          <img src={info.getValue()!} alt="" className="h-12 w-12 rounded object-cover" />
+        ) : (
+          <div className="h-12 w-12 rounded bg-surface-alt" />
+        ),
+    }),
+    columnHelper.accessor('name', {
+      header: 'Name',
+      cell: (info) => <span className="font-medium text-text">{info.getValue()}</span>,
+    }),
+    columnHelper.accessor('platform', {
+      header: 'Platform',
+      cell: (info) => info.getValue() ?? '—',
+    }),
+    columnHelper.accessor('removedAt', {
+      header: 'Removed',
+      cell: (info) => new Date(info.getValue()).toLocaleString(),
+    }),
+    columnHelper.accessor('played', {
+      header: 'Played',
+      cell: (info) => (
+        <input
+          type="checkbox"
+          checked={info.getValue()}
+          onChange={(event) => onTogglePlayed(info.row.original.titleId, event.target.checked)}
+          className="accent-accent"
+        />
+      ),
+    }),
+    columnHelper.display({
+      id: 'actions',
+      header: '',
+      enableSorting: false,
+      cell: (info) => (
+        <button
+          onClick={() => onRestore(info.row.original.titleId)}
+          className="rounded border border-border px-3 py-1 text-xs text-text hover:bg-surface-alt"
+        >
+          Restore
+        </button>
+      ),
+    }),
+  ];
+}
 
 export default function GraveyardPage() {
   const { data: removed, isLoading, isError } = useGraveyard();
   const restore = useRestoreFromGraveyard();
+  const setPlayed = useSetPlayed();
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [globalFilter, setGlobalFilter] = useState('');
+
+  const columns = useMemo(
+    () =>
+      buildColumns(
+        (titleId) => restore.mutate(titleId),
+        (titleId, played) => setPlayed.mutate({ titleId, played }),
+      ),
+    [restore, setPlayed],
+  );
+
+  const table = useReactTable({
+    data: removed ?? [],
+    columns,
+    state: { sorting, globalFilter },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    autoResetPageIndex: false,
+    initialState: { pagination: { pageSize: 25 } },
+  });
 
   if (isLoading) {
     return <div className="p-6 text-muted">Loading…</div>;
@@ -23,52 +118,83 @@ export default function GraveyardPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-6">
-      <h1 className="text-xl font-semibold text-text">Graveyard ({removed.length})</h1>
+    <div className="flex h-full flex-col gap-4 p-6">
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold text-text">
+          Graveyard ({table.getFilteredRowModel().rows.length} of {removed.length})
+        </h1>
+        <input
+          type="text"
+          value={globalFilter}
+          onChange={(event) => {
+            setGlobalFilter(event.target.value);
+            table.setPageIndex(0);
+          }}
+          placeholder="Search…"
+          className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
+        />
+      </div>
 
-      <div className="overflow-x-auto rounded border border-border">
+      {restore.isError && (
+        <p className="shrink-0 text-sm text-danger" role="alert">
+          Failed to restore item.
+        </p>
+      )}
+
+      <div className="flex-1 overflow-auto rounded border border-border">
         <table className="w-full text-left text-sm">
-          <thead className="bg-surface-alt text-muted">
-            <tr>
-              <th className="px-3 py-2 font-medium"></th>
-              <th className="px-3 py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Platform</th>
-              <th className="px-3 py-2 font-medium">Removed</th>
-              <th className="px-3 py-2 font-medium"></th>
-            </tr>
+          <thead className="sticky top-0 z-10 bg-surface-alt text-muted">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th
+                    key={header.id}
+                    className="cursor-pointer select-none px-3 py-2 font-medium"
+                    onClick={header.column.getToggleSortingHandler()}
+                  >
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {{ asc: ' ▲', desc: ' ▼' }[header.column.getIsSorted() as string] ?? ''}
+                  </th>
+                ))}
+              </tr>
+            ))}
           </thead>
           <tbody>
-            {removed.map((record) => (
-              <tr key={record.titleId} className="border-t border-border hover:bg-surface">
-                <td className="px-3 py-2">
-                  {record.imageUrl ? (
-                    <img src={record.imageUrl} alt="" className="h-12 w-12 rounded object-cover" />
-                  ) : (
-                    <div className="h-12 w-12 rounded bg-surface-alt" />
-                  )}
-                </td>
-                <td className="px-3 py-2 font-medium text-text">{record.name}</td>
-                <td className="px-3 py-2">{record.platform ?? '—'}</td>
-                <td className="px-3 py-2 text-muted">{new Date(record.removedAt).toLocaleString()}</td>
-                <td className="px-3 py-2">
-                  <button
-                    onClick={() => restore.mutate(record.titleId)}
-                    disabled={restore.isPending}
-                    className="rounded border border-border px-3 py-1 text-xs text-text hover:bg-surface-alt disabled:opacity-50"
-                  >
-                    Restore
-                  </button>
-                </td>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id} className="border-t border-border hover:bg-surface">
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-3 py-2">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {restore.isError && (
-        <p className="text-sm text-danger" role="alert">
-          {restore.error instanceof Error ? restore.error.message : 'Failed to restore item.'}
-        </p>
-      )}
+
+      <div className="flex shrink-0 items-center justify-between text-sm text-muted">
+        <span>
+          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()} (
+          {table.getFilteredRowModel().rows.length} results)
+        </span>
+        <div className="flex gap-2">
+          <button
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+            className="rounded border border-border px-3 py-1 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+            className="rounded border border-border px-3 py-1 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
