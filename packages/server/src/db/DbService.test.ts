@@ -74,14 +74,14 @@ describe('DbService played collection', () => {
     const db = await DbService.init(await createTempDataDir());
 
     await db.upsertPlayedRecord({
-      titleId: 'CUSA00001',
+      titleId: 'CUSA00001_00',
       firstPlayed: '2024-01-01T00:00:00.000Z',
       lastPlayed: '2024-01-02T00:00:00.000Z',
       playDuration: 100,
     });
 
-    expect(db.getPlayedRecord('CUSA00001')).toEqual({
-      titleId: 'CUSA00001',
+    expect(db.getPlayedRecord('CUSA00001_00')).toEqual({
+      titleId: 'CUSA00001_00',
       firstPlayed: '2024-01-01T00:00:00.000Z',
       lastPlayed: '2024-01-02T00:00:00.000Z',
       playDuration: 100,
@@ -92,19 +92,19 @@ describe('DbService played collection', () => {
     const db = await DbService.init(await createTempDataDir());
 
     await db.upsertPlayedRecord({
-      titleId: 'CUSA00001',
+      titleId: 'CUSA00001_00',
       firstPlayed: '2024-01-01T00:00:00.000Z',
       lastPlayed: '2024-01-02T00:00:00.000Z',
       playDuration: 100,
     });
 
     await db.upsertPlayedRecord({
-      titleId: 'CUSA00001',
+      titleId: 'CUSA00001_00',
       lastPlayed: '2024-02-15T00:00:00.000Z',
     });
 
-    expect(db.getPlayedRecord('CUSA00001')).toEqual({
-      titleId: 'CUSA00001',
+    expect(db.getPlayedRecord('CUSA00001_00')).toEqual({
+      titleId: 'CUSA00001_00',
       firstPlayed: '2024-01-01T00:00:00.000Z',
       lastPlayed: '2024-02-15T00:00:00.000Z',
       playDuration: 100,
@@ -114,13 +114,13 @@ describe('DbService played collection', () => {
   it('returns null for a titleId that has never been synced', async () => {
     const db = await DbService.init(await createTempDataDir());
 
-    expect(db.getPlayedRecord('UNKNOWN')).toBeNull();
+    expect(db.getPlayedRecord('ZZZZ99999_99')).toBeNull();
   });
 });
 
 describe('DbService removed collection (graveyard)', () => {
   const libraryRecord = {
-    titleId: 'CUSA00001',
+    titleId: 'CUSA00001_00',
     productId: 'UP0000-CUSA00001_00-EXAMPLE0000000000',
     name: 'Media Player',
     imageUrl: null,
@@ -134,7 +134,7 @@ describe('DbService removed collection (graveyard)', () => {
 
     expect(db.getAllLibraryRecords()).toHaveLength(1);
 
-    await db.removeLibraryRecord('CUSA00001');
+    await db.removeLibraryRecord('CUSA00001_00');
 
     expect(db.getAllLibraryRecords()).toHaveLength(0);
   });
@@ -142,7 +142,7 @@ describe('DbService removed collection (graveyard)', () => {
   it('keeps the removal even if the library record is re-synced afterward', async () => {
     const db = await DbService.init(await createTempDataDir());
     await db.upsertLibraryRecord(libraryRecord);
-    await db.removeLibraryRecord('CUSA00001');
+    await db.removeLibraryRecord('CUSA00001_00');
 
     // simulates a re-sync writing the same PSN data back
     await db.upsertLibraryRecord(libraryRecord);
@@ -154,15 +154,15 @@ describe('DbService removed collection (graveyard)', () => {
   it('returns null when removing a titleId with no library record', async () => {
     const db = await DbService.init(await createTempDataDir());
 
-    expect(await db.removeLibraryRecord('UNKNOWN')).toBeNull();
+    expect(await db.removeLibraryRecord('ZZZZ99999_99')).toBeNull();
   });
 
   it('restores a removed record back into the library', async () => {
     const db = await DbService.init(await createTempDataDir());
     await db.upsertLibraryRecord(libraryRecord);
-    await db.removeLibraryRecord('CUSA00001');
+    await db.removeLibraryRecord('CUSA00001_00');
 
-    const restored = await db.restoreLibraryRecord('CUSA00001');
+    const restored = await db.restoreLibraryRecord('CUSA00001_00');
 
     expect(restored).toBe(true);
     expect(db.getAllLibraryRecords()).toHaveLength(1);
@@ -172,7 +172,7 @@ describe('DbService removed collection (graveyard)', () => {
   it('returns false when restoring a titleId that was never removed', async () => {
     const db = await DbService.init(await createTempDataDir());
 
-    expect(await db.restoreLibraryRecord('UNKNOWN')).toBe(false);
+    expect(await db.restoreLibraryRecord('ZZZZ99999_99')).toBe(false);
   });
 });
 
