@@ -12,6 +12,11 @@ function StatTile({ n, label, tone }: { n: number; label: string; tone?: 'warn' 
   );
 }
 
+function formatPrice(cents: number | null): string {
+  if (cents === null) return '—';
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
 function RecordTable({ records }: { records: TransactionRecord[] }) {
   if (records.length === 0) return <p className="text-sm text-muted">None.</p>;
   return (
@@ -33,7 +38,7 @@ function RecordTable({ records }: { records: TransactionRecord[] }) {
               <td className="px-2 py-1 text-muted">
                 {record.purchaseDate ? new Date(record.purchaseDate).toLocaleDateString() : '—'}
               </td>
-              <td className="px-2 py-1 text-muted">{record.price ?? '—'}</td>
+              <td className="px-2 py-1 text-muted">{formatPrice(record.price)}</td>
             </tr>
           ))}
         </tbody>
