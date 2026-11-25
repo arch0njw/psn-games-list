@@ -6,6 +6,13 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // tsconfig's `include: ["src"]` has no test-file exclusion, so `tsc`
+    // (the build script) compiles *.test.ts into dist/ too. Vitest's default
+    // excludes apparently don't reliably keep that out on every version (a
+    // version bump made it start picking up dist/*.test.js alongside the
+    // real src/*.test.ts, silently doubling every test) - excluded
+    // explicitly here instead of relying on defaults again.
+    exclude: ['**/node_modules/**', '**/dist/**'],
   },
   resolve: {
     alias: {
