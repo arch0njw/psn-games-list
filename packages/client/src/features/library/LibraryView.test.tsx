@@ -135,4 +135,64 @@ describe('LibraryView', () => {
 
     expect(await screen.findByText('Your library is empty')).toBeInTheDocument();
   });
+
+  it('filters out games purchased before the "from" date, but keeps ones with no purchase date at all', async () => {
+    const user = userEvent.setup();
+    const games = [
+      game({ titleId: 'OLD', purchaseDate: '2020-01-01T00:00:00.000Z' }),
+      game({ titleId: 'NEW', purchaseDate: '2026-06-01T00:00:00.000Z' }),
+      game({ titleId: 'NO_DATE', purchaseDate: null }),
+    ];
+    mockApi(() => games);
+
+    renderWithClient();
+
+    await screen.findByText('OLD');
+    await user.click(screen.getByRole('button', { name: /Purchase date/ }));
+    await user.type(screen.getByLabelText('Purchase date from'), '2025-01-01');
+
+    await waitFor(() => expect(screen.queryByText('OLD')).not.toBeInTheDocument());
+    expect(screen.getByText('NEW')).toBeInTheDocument();
+    expect(screen.getByText('NO_DATE')).toBeInTheDocument();
+  });
+
+  it('filters out games purchased after the "to" date', async () => {
+    const user = userEvent.setup();
+    const games = [
+      game({ titleId: 'OLD', purchaseDate: '2020-01-01T00:00:00.000Z' }),
+      game({ titleId: 'FUTURE_RELATIVE_TO_FILTER', purchaseDate: '2026-06-01T00:00:00.000Z' }),
+    ];
+    mockApi(() => games);
+
+    renderWithClient();
+
+    await screen.findByText('OLD');
+    await user.click(screen.getByRole('button', { name: /Purchase date/ }));
+
+    const toInput = screen.getByLabelText('Purchase date to') as HTMLInputElement;
+    await user.clear(toInput);
+    await user.type(toInput, '2021-01-01');
+
+    await waitFor(() => expect(screen.queryByText('FUTURE_RELATIVE_TO_FILTER')).not.toBeInTheDocument());
+    expect(screen.getByText('OLD')).toBeInTheDocument();
+  });
+
+  it('Clear filters resets the date range back to its default (empty from, today to)', async () => {
+    const user = userEvent.setup();
+    const games = [game({ titleId: 'ONLY_GAME', purchaseDate: '2020-01-01T00:00:00.000Z' })];
+    mockApi(() => games);
+
+    renderWithClient();
+
+    await screen.findByText('ONLY_GAME');
+    await user.click(screen.getByRole('button', { name: /Purchase date/ }));
+    await user.type(screen.getByLabelText('Purchase date from'), '2025-01-01');
+
+    await waitFor(() => expect(screen.queryByText('ONLY_GAME')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => expect(screen.getByText('ONLY_GAME')).toBeInTheDocument());
+    expect(screen.getByLabelText('Purchase date from')).toHaveValue('');
+  });
 });

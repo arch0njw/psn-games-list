@@ -18,6 +18,20 @@ import { useSetPlayed } from './useSetPlayed';
 
 const columnHelper = createColumnHelper<GameRecord>();
 
+/** YYYY-MM-DD in the browser's local timezone — the shape both <input
+ * type="date"> values use and what we compare against, so a purchase
+ * recorded late at night doesn't fall on the "wrong" local day. */
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function todayDateString(): string {
+  return formatLocalDate(new Date());
+}
+
 function FacetSection({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
@@ -101,6 +115,12 @@ export default function LibraryView() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set());
+  // "to" defaults to today (you can't have purchased something in the
+  // future) so the default state doesn't filter anything out; "from" starts
+  // empty (no lower bound) for the same reason.
+  const [purchaseDateFrom, setPurchaseDateFrom] = useState('');
+  const [purchaseDateTo, setPurchaseDateTo] = useState(todayDateString());
+  const isPurchaseDateFilterActive = purchaseDateFrom !== '' || purchaseDateTo !== todayDateString();
   // Platforms seen this session, retained even if the current library no
   // longer has any items for one (e.g. after removing every PS5 title) — a
   // filter option disappearing out from under you, especially mid-selection,
@@ -145,13 +165,30 @@ export default function LibraryView() {
     return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [library, knownPlatforms]);
 
-  const filteredByPlatform = useMemo(() => {
-    if (selectedPlatforms.size === 0) return library ?? [];
-    return (library ?? []).filter((record) => selectedPlatforms.has(record.platform ?? 'Unknown'));
-  }, [library, selectedPlatforms]);
+  const filteredRecords = useMemo(() => {
+    let records = library ?? [];
+
+    if (selectedPlatforms.size > 0) {
+      records = records.filter((record) => selectedPlatforms.has(record.platform ?? 'Unknown'));
+    }
+
+    if (purchaseDateFrom || purchaseDateTo) {
+      records = records.filter((record) => {
+        // No purchase date to test against the range — don't hide it, since
+        // "no data" isn't the same as "outside the range".
+        if (!record.purchaseDate) return true;
+        const recordDate = formatLocalDate(new Date(record.purchaseDate));
+        if (purchaseDateFrom && recordDate < purchaseDateFrom) return false;
+        if (purchaseDateTo && recordDate > purchaseDateTo) return false;
+        return true;
+      });
+    }
+
+    return records;
+  }, [library, selectedPlatforms, purchaseDateFrom, purchaseDateTo]);
 
   const table = useReactTable({
-    data: filteredByPlatform,
+    data: filteredRecords,
     columns,
     state: { sorting, globalFilter },
     onSortingChange: setSorting,
@@ -175,7 +212,7 @@ export default function LibraryView() {
   // toggling Played), not just on genuine filter/sort changes.
   useEffect(() => {
     table.setPageIndex(0);
-  }, [globalFilter, selectedPlatforms, sorting]);
+  }, [globalFilter, selectedPlatforms, purchaseDateFrom, purchaseDateTo, sorting]);
 
   // Removing items can shrink the result set out from under the current page
   // (e.g. removing every row on page 3) — clamp back into range instead of
@@ -185,7 +222,7 @@ export default function LibraryView() {
     if (pageCount > 0 && table.getState().pagination.pageIndex > pageCount - 1) {
       table.setPageIndex(pageCount - 1);
     }
-  }, [filteredByPlatform.length]);
+  }, [filteredRecords.length]);
 
   function togglePlatform(platform: string) {
     setSelectedPlatforms((current) => {
@@ -232,8 +269,10 @@ export default function LibraryView() {
           onClick={() => {
             setSelectedPlatforms(new Set());
             setGlobalFilter('');
+            setPurchaseDateFrom('');
+            setPurchaseDateTo(todayDateString());
           }}
-          disabled={selectedPlatforms.size === 0 && globalFilter === ''}
+          disabled={selectedPlatforms.size === 0 && globalFilter === '' && !isPurchaseDateFilterActive}
           className="rounded border border-border px-3 py-1.5 text-sm text-muted hover:border-accent hover:text-text disabled:opacity-40"
         >
           Clear filters
@@ -257,22 +296,25 @@ export default function LibraryView() {
           </ul>
         </FacetSection>
 
-        <FacetSection label="Purchase date" count={0}>
+        <FacetSection label="Purchase date" count={isPurchaseDateFilterActive ? 1 : 0}>
           <div className="flex flex-col gap-2">
             <input
               type="date"
-              disabled
-              title="Not available yet — purchase dates require transaction history, which isn't wired up yet."
-              className="rounded border border-border bg-surface-alt px-2 py-1 text-sm text-muted opacity-50"
+              aria-label="Purchase date from"
+              value={purchaseDateFrom}
+              max={purchaseDateTo || undefined}
+              onChange={(event) => setPurchaseDateFrom(event.target.value)}
+              className="rounded border border-border bg-surface-alt px-2 py-1 text-sm text-text"
             />
             <span className="text-xs text-muted">to</span>
             <input
               type="date"
-              disabled
-              title="Not available yet — purchase dates require transaction history, which isn't wired up yet."
-              className="rounded border border-border bg-surface-alt px-2 py-1 text-sm text-muted opacity-50"
+              aria-label="Purchase date to"
+              value={purchaseDateTo}
+              min={purchaseDateFrom || undefined}
+              onChange={(event) => setPurchaseDateTo(event.target.value)}
+              className="rounded border border-border bg-surface-alt px-2 py-1 text-sm text-text"
             />
-            <p className="text-xs text-muted">Not available yet — see Config → Transactions.</p>
           </div>
         </FacetSection>
       </aside>
