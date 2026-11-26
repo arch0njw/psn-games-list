@@ -8,6 +8,10 @@ config/app.config.json
 # Flat-file DB (local data, not source)
 /data/
 
+# Real personal PSN purchase history captured for dev/reference — never commit
+# (scrubbed from git history 2026-11-26; see docs/design/issues-to-fix.md)
+/docs/raw-data-from-endpoint.txt
+
 # Scratch design/planning docs kept local-only, not versioned
 # (docs/ itself IS tracked — e.g. docs/application-overview.md)
 /docs/design/
