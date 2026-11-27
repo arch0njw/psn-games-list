@@ -14,11 +14,9 @@ export default defineConfig({
     // explicitly here instead of relying on defaults again.
     exclude: ['**/node_modules/**', '**/dist/**'],
     // Local, repeatable report file to verify a run from disk instead of
-    // trusting narrated terminal output (see docs/design/issues-to-fix.md).
-    // A self-contained HTML report is rendered from this file by the
-    // package's `test` script (scripts/render-static-html-report.mjs) —
-    // vitest's own built-in `html` reporter needs its page served over
-    // HTTP (it fetches its data), which was worse for double-click viewing.
+    // trusting narrated terminal output.  A self-contained HTML report is
+    // rendered from this file by the package's `test` script
+    // (scripts/render-static-html-report.mjs).
     reporters: ['default', 'json'],
     outputFile: 'test-results/results.json',
   },
