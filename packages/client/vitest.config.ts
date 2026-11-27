@@ -21,6 +21,10 @@ export default defineConfig({
     // the whole run instead - still no concurrent workers to race, but the
     // cold-start cost is paid once, not once per file.
     singleFork: true,
+    // Local, repeatable report file to verify a run from disk instead of
+    // trusting narrated terminal output (see docs/design/issues-to-fix.md).
+    reporters: ['default', 'json'],
+    outputFile: 'test-results/results.json',
   },
   resolve: {
     alias: {

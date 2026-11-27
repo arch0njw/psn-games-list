@@ -5,5 +5,8 @@ onlyBuiltDependencies:
   - esbuild
   - msw
 allowBuilds:
+  # core-js's postinstall only prints a sponsor-link message to the
+  # terminal; harmless to run.
+  core-js: true
   esbuild: true
   msw: true

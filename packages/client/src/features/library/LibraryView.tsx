@@ -15,6 +15,7 @@ import type { GameRecord } from '@psn-library/shared';
 import { useLibrary } from './useLibrary';
 import { useRemoveFromLibrary } from './useRemoveFromLibrary';
 import { useSetPlayed } from './useSetPlayed';
+import { exportLibraryPdf } from './exportLibraryPdf';
 
 const columnHelper = createColumnHelper<GameRecord>();
 
@@ -224,6 +225,16 @@ export default function LibraryView() {
     }
   }, [filteredRecords.length]);
 
+  function handleExportPdf() {
+    const records = table.getSortedRowModel().rows.map((row) => row.original);
+    exportLibraryPdf(records, {
+      platforms: [...selectedPlatforms].sort(),
+      purchaseDateFrom,
+      purchaseDateTo: purchaseDateTo === todayDateString() ? '' : purchaseDateTo,
+      search: globalFilter,
+    });
+  }
+
   function togglePlatform(platform: string) {
     setSelectedPlatforms((current) => {
       const next = new Set(current);
@@ -324,13 +335,22 @@ export default function LibraryView() {
           <h1 className="text-xl font-semibold text-text">
             Library ({table.getFilteredRowModel().rows.length} of {library.length})
           </h1>
-          <input
-            type="text"
-            value={globalFilter}
-            onChange={(event) => setGlobalFilter(event.target.value)}
-            placeholder="Search…"
-            className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={globalFilter}
+              onChange={(event) => setGlobalFilter(event.target.value)}
+              placeholder="Search…"
+              className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
+            />
+            <button
+              onClick={handleExportPdf}
+              disabled={table.getFilteredRowModel().rows.length === 0}
+              className="rounded border border-border px-3 py-2 text-sm text-muted hover:border-accent hover:text-text disabled:opacity-40"
+            >
+              Export PDF
+            </button>
+          </div>
         </div>
 
         {removeFromLibrary.isError && (

@@ -13,6 +13,10 @@ export default defineConfig({
     // real src/*.test.ts, silently doubling every test) - excluded
     // explicitly here instead of relying on defaults again.
     exclude: ['**/node_modules/**', '**/dist/**'],
+    // Local, repeatable report file to verify a run from disk instead of
+    // trusting narrated terminal output (see docs/design/issues-to-fix.md).
+    reporters: ['default', 'json'],
+    outputFile: 'test-results/results.json',
   },
   resolve: {
     alias: {
