@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @psn-library/server --filter @psn-library/client dev",
     "build": "pnpm --filter @psn-library/shared build && pnpm --parallel --filter @psn-library/server --filter @psn-library/client build",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test; code=$?; node scripts/generate-test-report-index.mjs; exit $code",
     "typecheck": "pnpm -r typecheck"
   }
 }
