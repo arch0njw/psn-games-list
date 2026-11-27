@@ -43,6 +43,9 @@ coverage
 # nyc test coverage
 .nyc_output
 
+# Local vitest JSON report files (generated, not source)
+test-results/
+
 # Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
 .grunt
 

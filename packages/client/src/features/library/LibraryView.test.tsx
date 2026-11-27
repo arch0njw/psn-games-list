@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { GameRecord } from '@psn-library/shared';
 import LibraryView from './LibraryView';
+import * as exportLibraryPdfModule from './exportLibraryPdf';
 
 function game(overrides: Partial<GameRecord> & { titleId: string }): GameRecord {
   return {
@@ -194,5 +195,45 @@ describe('LibraryView', () => {
 
     await waitFor(() => expect(screen.getByText('ONLY_GAME')).toBeInTheDocument());
     expect(screen.getByLabelText('Purchase date from')).toHaveValue('');
+  });
+
+  it('Export PDF exports only the currently filtered games', async () => {
+    const user = userEvent.setup();
+    const exportSpy = vi.spyOn(exportLibraryPdfModule, 'exportLibraryPdf').mockImplementation(() => {});
+    const games = [
+      game({ titleId: 'PS4_GAME', platform: 'PS4' }),
+      game({ titleId: 'PS5_GAME', platform: 'PS5' }),
+    ];
+    mockApi(() => games);
+
+    renderWithClient();
+
+    await screen.findByText('PS5_GAME');
+    await user.click(screen.getByRole('button', { name: /Platform/ }));
+    await user.click(screen.getByLabelText(/PS5/));
+
+    await waitFor(() => expect(screen.queryByText('PS4_GAME')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }));
+
+    expect(exportSpy).toHaveBeenCalledTimes(1);
+    const [exportedRecords] = exportSpy.mock.calls[0];
+    expect(exportedRecords.map((record) => record.titleId)).toEqual(['PS5_GAME']);
+
+    exportSpy.mockRestore();
+  });
+
+  it('disables Export PDF when the search box filters out every game', async () => {
+    const user = userEvent.setup();
+    mockApi(() => [game({ titleId: 'ONLY_GAME', name: 'Only Game' })]);
+
+    renderWithClient();
+
+    await screen.findByText('Only Game');
+    expect(screen.getByRole('button', { name: 'Export PDF' })).toBeEnabled();
+
+    await user.type(screen.getByPlaceholderText('Search…'), 'nothing matches this');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Export PDF' })).toBeDisabled());
   });
 });

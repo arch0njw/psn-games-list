@@ -13,6 +13,12 @@ export default defineConfig({
     // real src/*.test.ts, silently doubling every test) - excluded
     // explicitly here instead of relying on defaults again.
     exclude: ['**/node_modules/**', '**/dist/**'],
+    // Local, repeatable report file to verify a run from disk instead of
+    // trusting narrated terminal output.  A self-contained HTML report is
+    // rendered from this file by the package's `test` script
+    // (scripts/render-static-html-report.mjs).
+    reporters: ['default', 'json'],
+    outputFile: 'test-results/results.json',
   },
   resolve: {
     alias: {
