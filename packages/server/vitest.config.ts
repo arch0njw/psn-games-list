@@ -13,9 +13,13 @@ export default defineConfig({
     // real src/*.test.ts, silently doubling every test) - excluded
     // explicitly here instead of relying on defaults again.
     exclude: ['**/node_modules/**', '**/dist/**'],
-    // Local, repeatable report file to verify a run from disk instead of
-    // trusting narrated terminal output (see docs/design/issues-to-fix.md).
-    reporters: ['default', 'json'],
+    // Local, repeatable report files to verify a run from disk instead of
+    // trusting narrated terminal output (see docs/design/issues-to-fix.md):
+    // json for machine-readable grepping, html for a browsable report. The
+    // html report fetches its data over `fetch()`, so opening the file
+    // directly (file://) won't load it — serve it, e.g.
+    // `npx vite preview --outDir test-results/html`.
+    reporters: ['default', 'json', ['html', { outputDir: 'test-results/html' }]],
     outputFile: 'test-results/results.json',
   },
   resolve: {
