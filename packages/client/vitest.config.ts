@@ -17,10 +17,12 @@ export default defineConfig({
     // `fileParallelism: false` alone "fixed" the race but made every file
     // pay its own fresh-process cold-start cost serially (392s for 12
     // files, almost entirely I/O wait, not test time - confirmed clean:
-    // 30/30 passed). singleFork keeps one already-warm worker process for
+    // 30/30 passed). maxWorkers: 1 keeps one already-warm worker process for
     // the whole run instead - still no concurrent workers to race, but the
-    // cold-start cost is paid once, not once per file.
-    singleFork: true,
+    // cold-start cost is paid once, not once per file. (Previously
+    // `singleFork`, under the now-removed `poolOptions.forks` config
+    // surface - this is its Vitest 4 replacement.)
+    maxWorkers: 1,
     // Local, repeatable report file to verify a run from disk instead of
     // trusting narrated terminal output.  A self-contained HTML report is
     // rendered from this file by the package's `test` script
