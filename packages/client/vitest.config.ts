@@ -21,13 +21,13 @@ export default defineConfig({
     // the whole run instead - still no concurrent workers to race, but the
     // cold-start cost is paid once, not once per file.
     singleFork: true,
-    // Local, repeatable report files to verify a run from disk instead of
-    // trusting narrated terminal output (see docs/design/issues-to-fix.md):
-    // json for machine-readable grepping, html for a browsable report. The
-    // html report fetches its data over `fetch()`, so opening the file
-    // directly (file://) won't load it — serve it, e.g.
-    // `npx vite preview --outDir test-results/html`.
-    reporters: ['default', 'json', ['html', { outputDir: 'test-results/html' }]],
+    // Local, repeatable report file to verify a run from disk instead of
+    // trusting narrated terminal output (see docs/design/issues-to-fix.md).
+    // A self-contained HTML report is rendered from this file by the
+    // package's `test` script (scripts/render-static-html-report.mjs) —
+    // vitest's own built-in `html` reporter needs its page served over
+    // HTTP (it fetches its data), which was worse for double-click viewing.
+    reporters: ['default', 'json'],
     outputFile: 'test-results/results.json',
   },
   resolve: {

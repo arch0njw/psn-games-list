@@ -55,8 +55,6 @@ function card(summary) {
         <a href="${htmlReportHref}">HTML report</a>
         <a href="${jsonReportHref}">Raw JSON</a>
       </div>
-      <p class="note">The HTML report fetches its data, so it needs serving —
-        e.g. <code>npx vite preview --outDir packages/${summary.pkg}/test-results/html</code>.</p>
     </section>`;
 }
 
@@ -78,7 +76,6 @@ const html = `<!doctype html>
   .status--fail { color: #b3261e; }
   .card--missing .status { font-weight: 400; color: #666; }
   .links a { margin-right: 1rem; }
-  .note { color: #666; font-size: 0.8rem; margin: 0.75rem 0 0; }
   code { background: #f2f2f2; padding: 0.1rem 0.3rem; border-radius: 4px; }
 </style>
 </head>
