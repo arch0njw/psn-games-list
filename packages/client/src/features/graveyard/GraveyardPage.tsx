@@ -99,7 +99,7 @@ export default function GraveyardPage() {
     // giving `data` a new array reference that the default autoResetPageIndex
     // would otherwise treat as a filter change. The two effects below handle
     // the cases that actually warrant a page change — see LibraryView.tsx,
-    // which has the same pattern (and the sort/remove gap this one started with).
+    // which has the same pattern.
     autoResetPageIndex: false,
     initialState: { pagination: { pageSize: 25 } },
   });
