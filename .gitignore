@@ -1,6 +1,7 @@
 # Claude files that we don't need to track
 .claude/timelog.jsonl
 .claude/timelog-summary.jsonl
+.claude/settings.local.json
 
 # Local app config (contains secrets)
 config/app.config.json
