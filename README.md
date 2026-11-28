@@ -2,7 +2,9 @@
 
 A locally-run web app that fetches your PlayStation Network game library
 and purchase history, merges them, and presents a sortable/filterable list.
-Personal-use tool, not a hosted service — see
+You can export the currently filtered list to a print-friendly PDF, and
+remove titles to a separate Graveyard view without losing them. Personal-use
+tool, not a hosted service — see
 [docs/application-overview.md](docs/application-overview.md) for the
 architecture.
 
@@ -74,7 +76,7 @@ Other commands (run from the repo root):
 |---|---|
 | `pnpm dev` | Start server + client together, for local development |
 | `pnpm build` | Build all packages |
-| `pnpm test` | Run all tests (Vitest, server + client) |
+| `pnpm test` | Run all tests (Vitest, server + client) and write an HTML report to `test-results/index.html` |
 | `pnpm typecheck` | TypeScript check across all packages |
 
 ## Connecting your PSN account
@@ -90,6 +92,16 @@ rather than duplicated here.
 Purchase history (**Config: Transactions**) is a known unfinished feature —
 see the in-app explanation on that page and
 [docs/application-overview.md](docs/application-overview.md) for why.
+Manually-ingested transaction batches (see that page's fallback steps) show
+up under **Import History**.
+
+## Other pages
+
+- **Graveyard** — removing a title from the library view sends it here
+  instead of deleting it; restore it from the Graveyard page to bring it
+  back.
+- **Import History** — log of manually-ingested transaction batches (see
+  "Connecting your PSN account" above).
 
 ## Where things live
 
