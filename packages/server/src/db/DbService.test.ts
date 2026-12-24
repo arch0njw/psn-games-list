@@ -30,6 +30,7 @@ describe('DbService.init', () => {
     expect(files.sort()).toEqual([
       'ingestRuns.json',
       'library.json',
+      'manualNotes.json',
       'manualPlayStatus.json',
       'played.json',
       'removed.json',

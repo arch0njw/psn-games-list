@@ -15,7 +15,9 @@ import type { GameRecord } from '@psn-library/shared';
 import { useLibrary } from './useLibrary';
 import { useRemoveFromLibrary } from './useRemoveFromLibrary';
 import { useSetPlayed } from './useSetPlayed';
+import { useSetNotes } from './useSetNotes';
 import { exportLibraryPdf } from './exportLibraryPdf';
+import { NotesCell } from './NotesCell';
 
 const columnHelper = createColumnHelper<GameRecord>();
 
@@ -55,6 +57,7 @@ function FacetSection({ label, count, children }: { label: string; count: number
 function buildColumns(
   onRemove: (titleId: string) => void,
   onTogglePlayed: (titleId: string, played: boolean) => void,
+  onSaveNotes: (titleId: string, notes: string) => void,
 ) {
   return [
     columnHelper.accessor('imageUrl', {
@@ -93,6 +96,13 @@ function buildColumns(
         />
       ),
     }),
+    columnHelper.accessor('notes', {
+      header: 'Notes',
+      enableSorting: false,
+      cell: (info) => (
+        <NotesCell value={info.getValue()} onSave={(notes) => onSaveNotes(info.row.original.titleId, notes)} />
+      ),
+    }),
     columnHelper.display({
       id: 'actions',
       header: '',
@@ -113,9 +123,11 @@ export default function LibraryView() {
   const { data: library, isLoading, isError } = useLibrary();
   const removeFromLibrary = useRemoveFromLibrary();
   const setPlayed = useSetPlayed();
+  const setNotes = useSetNotes();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set());
+  const [includeNotesInPdf, setIncludeNotesInPdf] = useState(false);
   // "to" defaults to today (you can't have purchased something in the
   // future) so the default state doesn't filter anything out; "from" starts
   // empty (no lower bound) for the same reason.
@@ -149,8 +161,9 @@ export default function LibraryView() {
       buildColumns(
         (titleId) => removeFromLibrary.mutate(titleId),
         (titleId, played) => setPlayed.mutate({ titleId, played }),
+        (titleId, notes) => setNotes.mutate({ titleId, notes }),
       ),
-    [removeFromLibrary, setPlayed],
+    [removeFromLibrary, setPlayed, setNotes],
   );
 
   // Facet counts are computed from the full library, independent of the
@@ -198,8 +211,8 @@ export default function LibraryView() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    // Toggling "Played" invalidates and refetches the library query, giving
-    // `data` a new array reference every time — TanStack Table's default
+    // Toggling "Played" or saving a note invalidates and refetches the library
+    // query, giving `data` a new array reference every time — TanStack Table's default
     // autoResetPageIndex treats any data-reference change like a filter
     // change and jumps back to page 1. Off here; the two effects below
     // handle the cases that actually warrant a page change.
@@ -227,12 +240,16 @@ export default function LibraryView() {
 
   function handleExportPdf() {
     const records = table.getSortedRowModel().rows.map((row) => row.original);
-    exportLibraryPdf(records, {
-      platforms: [...selectedPlatforms].sort(),
-      purchaseDateFrom,
-      purchaseDateTo: purchaseDateTo === todayDateString() ? '' : purchaseDateTo,
-      search: globalFilter,
-    });
+    exportLibraryPdf(
+      records,
+      {
+        platforms: [...selectedPlatforms].sort(),
+        purchaseDateFrom,
+        purchaseDateTo: purchaseDateTo === todayDateString() ? '' : purchaseDateTo,
+        search: globalFilter,
+      },
+      { includeNotes: includeNotesInPdf },
+    );
   }
 
   function togglePlatform(platform: string) {
@@ -343,6 +360,15 @@ export default function LibraryView() {
               placeholder="Search…"
               className="rounded border border-border bg-surface-alt px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none"
             />
+            <label className="flex items-center gap-1 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={includeNotesInPdf}
+                onChange={(event) => setIncludeNotesInPdf(event.target.checked)}
+                className="accent-accent"
+              />
+              Include notes
+            </label>
             <button
               onClick={handleExportPdf}
               disabled={table.getFilteredRowModel().rows.length === 0}

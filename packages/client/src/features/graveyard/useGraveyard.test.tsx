@@ -31,6 +31,7 @@ describe('useGraveyard', () => {
         platform: 'PS4',
         removedAt: '2024-01-01T00:00:00.000Z',
         played: false,
+        notes: '',
       },
     ];
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(removed), { status: 200 }));

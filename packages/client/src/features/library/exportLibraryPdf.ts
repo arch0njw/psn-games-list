@@ -9,6 +9,11 @@ export interface LibraryPdfFilters {
   search: string;
 }
 
+export interface LibraryPdfOptions {
+  /** Notes can be long and personal — off by default; the caller opts in. */
+  includeNotes?: boolean;
+}
+
 /** Describes the active filters for the PDF header, or "All games" when none
  * are active — so the exported file still makes sense if printed later, away
  * from the app's own filter UI. */
@@ -33,7 +38,12 @@ export function describeFilters(filters: LibraryPdfFilters): string {
  * inspect the built document without also triggering `doc.save()`'s
  * browser-download side effect (which, under Node/jsdom, falls back to
  * writing a real file to disk). */
-export function buildLibraryPdfDocument(records: GameRecord[], filters: LibraryPdfFilters): jsPDF {
+export function buildLibraryPdfDocument(
+  records: GameRecord[],
+  filters: LibraryPdfFilters,
+  options: LibraryPdfOptions = {},
+): jsPDF {
+  const { includeNotes = false } = options;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt' });
 
   doc.setTextColor(0, 0, 0);
@@ -46,12 +56,12 @@ export function buildLibraryPdfDocument(records: GameRecord[], filters: LibraryP
 
   autoTable(doc, {
     startY: 90,
-    head: [['Name', 'Platform', 'Purchase date', 'Played']],
+    head: [['Name', 'Purchase date', 'Played', ...(includeNotes ? ['Notes'] : [])]],
     body: records.map((record) => [
       record.name,
-      record.platform ?? '—',
       record.purchaseDate ? new Date(record.purchaseDate).toLocaleDateString() : '—',
       record.played ? 'Yes' : 'No',
+      ...(includeNotes ? [record.notes || '—'] : []),
     ]),
     theme: 'plain',
     styles: {
@@ -74,7 +84,7 @@ export function buildLibraryPdfDocument(records: GameRecord[], filters: LibraryP
 }
 
 /** Builds the PDF and triggers a browser download. */
-export function exportLibraryPdf(records: GameRecord[], filters: LibraryPdfFilters): void {
-  const doc = buildLibraryPdfDocument(records, filters);
+export function exportLibraryPdf(records: GameRecord[], filters: LibraryPdfFilters, options?: LibraryPdfOptions): void {
+  const doc = buildLibraryPdfDocument(records, filters, options);
   doc.save(`psn-game-library-${new Date().toISOString().slice(0, 10)}.pdf`);
 }

@@ -23,4 +23,6 @@ export interface GameRecord {
   currency: string | null;
   /** Manual override — see ManualPlayStatus. Not derived from real play data. */
   played: boolean;
+  /** Free-text note, see ManualNote. Empty string when none. */
+  notes: string;
 }

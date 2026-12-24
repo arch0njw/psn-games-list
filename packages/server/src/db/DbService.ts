@@ -7,6 +7,7 @@ import { Low } from 'lowdb';
 import type {
   IngestRun,
   LibraryRecord,
+  ManualNote,
   ManualPlayStatus,
   PlayedRecord,
   RemovedRecord,
@@ -62,22 +63,34 @@ export class DbService {
     private readonly removedDb: Low<Collection<RemovedRecord>>,
     private readonly manualPlayDb: Low<Collection<ManualPlayStatus>>,
     private readonly ingestRunsDb: Low<Collection<IngestRun>>,
+    private readonly manualNotesDb: Low<Collection<ManualNote>>,
   ) {}
 
   static async init(dataDir: string = DEFAULT_DATA_DIR): Promise<DbService> {
     await mkdir(dataDir, { recursive: true });
 
-    const [libraryDb, transactionsDb, playedDb, authDb, removedDb, manualPlayDb, ingestRunsDb] = await Promise.all([
-      openCollection<LibraryRecord>(path.join(dataDir, 'library.json')),
-      openCollection<TransactionRecord>(path.join(dataDir, 'transactions.json')),
-      openCollection<PlayedRecord>(path.join(dataDir, 'played.json')),
-      openValue<StoredAuthTokens | null>(path.join(dataDir, 'auth.json'), null),
-      openCollection<RemovedRecord>(path.join(dataDir, 'removed.json')),
-      openCollection<ManualPlayStatus>(path.join(dataDir, 'manualPlayStatus.json')),
-      openCollection<IngestRun>(path.join(dataDir, 'ingestRuns.json')),
-    ]);
+    const [libraryDb, transactionsDb, playedDb, authDb, removedDb, manualPlayDb, ingestRunsDb, manualNotesDb] =
+      await Promise.all([
+        openCollection<LibraryRecord>(path.join(dataDir, 'library.json')),
+        openCollection<TransactionRecord>(path.join(dataDir, 'transactions.json')),
+        openCollection<PlayedRecord>(path.join(dataDir, 'played.json')),
+        openValue<StoredAuthTokens | null>(path.join(dataDir, 'auth.json'), null),
+        openCollection<RemovedRecord>(path.join(dataDir, 'removed.json')),
+        openCollection<ManualPlayStatus>(path.join(dataDir, 'manualPlayStatus.json')),
+        openCollection<IngestRun>(path.join(dataDir, 'ingestRuns.json')),
+        openCollection<ManualNote>(path.join(dataDir, 'manualNotes.json')),
+      ]);
 
-    return new DbService(libraryDb, transactionsDb, playedDb, authDb, removedDb, manualPlayDb, ingestRunsDb);
+    return new DbService(
+      libraryDb,
+      transactionsDb,
+      playedDb,
+      authDb,
+      removedDb,
+      manualPlayDb,
+      ingestRunsDb,
+      manualNotesDb,
+    );
   }
 
   getLibraryRecord(titleId: string): LibraryRecord | null {
@@ -188,6 +201,23 @@ export class DbService {
     this.manualPlayDb.data[titleId] = status;
     await this.manualPlayDb.write();
     return status;
+  }
+
+  getManualNote(titleId: string): ManualNote | null {
+    if (!isValidTitleId(titleId)) return null;
+    return this.manualNotesDb.data[titleId] ?? null;
+  }
+
+  getAllManualNotes(): ManualNote[] {
+    return Object.values(this.manualNotesDb.data);
+  }
+
+  async setManualNote(titleId: string, text: string): Promise<ManualNote | null> {
+    if (!isValidTitleId(titleId)) return null;
+    const note: ManualNote = { titleId, text, updatedAt: new Date().toISOString() };
+    this.manualNotesDb.data[titleId] = note;
+    await this.manualNotesDb.write();
+    return note;
   }
 
   getAllIngestRuns(): IngestRun[] {

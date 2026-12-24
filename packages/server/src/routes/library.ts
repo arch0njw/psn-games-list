@@ -10,6 +10,7 @@ function buildGameRecords(db: DbService): GameRecord[] {
   const played = db.getAllPlayedRecords();
   const categoryByTitleId = new Map(library.map((record) => [record.titleId, record.category]));
   const manualPlayByTitleId = new Map(db.getAllManualPlayStatuses().map((status) => [status.titleId, status.played]));
+  const noteByTitleId = new Map(db.getAllManualNotes().map((note) => [note.titleId, note.text]));
 
   return joinRecords(library, transactions, played)
     .filter((record) => record.itemType === 'game' && record.titleId !== null)
@@ -23,6 +24,7 @@ function buildGameRecords(db: DbService): GameRecord[] {
       price: record.price,
       currency: record.currency,
       played: manualPlayByTitleId.get(record.titleId as string) ?? false,
+      notes: noteByTitleId.get(record.titleId as string) ?? '',
     }));
 }
 
@@ -60,14 +62,30 @@ export function createLibraryRouter(db: DbService): Router {
     res.json(status);
   });
 
+  router.post('/:titleId/notes', async (req, res) => {
+    if (!isValidTitleId(req.params.titleId)) {
+      res.status(400).json({ error: 'Invalid titleId.' });
+      return;
+    }
+    const { notes } = req.body as { notes?: unknown };
+    if (typeof notes !== 'string') {
+      res.status(400).json({ error: 'notes must be a string' });
+      return;
+    }
+    const note = await db.setManualNote(req.params.titleId, notes);
+    res.json(note);
+  });
+
   return router;
 }
 
 function buildRemovedGameRecords(db: DbService): RemovedGameRecord[] {
   const manualPlayByTitleId = new Map(db.getAllManualPlayStatuses().map((status) => [status.titleId, status.played]));
+  const noteByTitleId = new Map(db.getAllManualNotes().map((note) => [note.titleId, note.text]));
   return db.getAllRemovedRecords().map((record) => ({
     ...record,
     played: manualPlayByTitleId.get(record.titleId) ?? false,
+    notes: noteByTitleId.get(record.titleId) ?? '',
   }));
 }
 

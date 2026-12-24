@@ -12,6 +12,7 @@ function game(overrides: Partial<GameRecord> & { titleId: string }): GameRecord 
     price: null,
     currency: null,
     played: false,
+    notes: '',
     ...overrides,
   };
 }
@@ -50,5 +51,16 @@ describe('buildLibraryPdfDocument', () => {
   it('handles an empty result set', () => {
     const doc = buildLibraryPdfDocument([], { platforms: ['PS4'], purchaseDateFrom: '', purchaseDateTo: '', search: '' });
     expect(doc.getNumberOfPages()).toBeGreaterThan(0);
+  });
+
+  it('omits notes by default, and includes them when asked', () => {
+    const records = [game({ titleId: 'A', notes: 'A private note' })];
+    const filters = { platforms: [], purchaseDateFrom: '', purchaseDateTo: '', search: '' };
+
+    const withoutNotes = buildLibraryPdfDocument(records, filters).output();
+    expect(withoutNotes).not.toContain('private note');
+
+    const withNotes = buildLibraryPdfDocument(records, filters, { includeNotes: true }).output();
+    expect(withNotes).toContain('private note');
   });
 });

@@ -13,12 +13,15 @@ import type { RemovedGameRecord } from '@psn-library/shared';
 import { useGraveyard } from './useGraveyard';
 import { useRestoreFromGraveyard } from './useRestoreFromGraveyard';
 import { useSetPlayed } from '../library/useSetPlayed';
+import { useSetNotes } from '../library/useSetNotes';
+import { NotesCell } from '../library/NotesCell';
 
 const columnHelper = createColumnHelper<RemovedGameRecord>();
 
 function buildColumns(
   onRestore: (titleId: string) => void,
   onTogglePlayed: (titleId: string, played: boolean) => void,
+  onSaveNotes: (titleId: string, notes: string) => void,
 ) {
   return [
     columnHelper.accessor('imageUrl', {
@@ -54,6 +57,13 @@ function buildColumns(
         />
       ),
     }),
+    columnHelper.accessor('notes', {
+      header: 'Notes',
+      enableSorting: false,
+      cell: (info) => (
+        <NotesCell value={info.getValue()} onSave={(notes) => onSaveNotes(info.row.original.titleId, notes)} />
+      ),
+    }),
     columnHelper.display({
       id: 'actions',
       header: '',
@@ -74,6 +84,7 @@ export default function GraveyardPage() {
   const { data: removed, isLoading, isError } = useGraveyard();
   const restore = useRestoreFromGraveyard();
   const setPlayed = useSetPlayed();
+  const setNotes = useSetNotes();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
 
@@ -82,8 +93,9 @@ export default function GraveyardPage() {
       buildColumns(
         (titleId) => restore.mutate(titleId),
         (titleId, played) => setPlayed.mutate({ titleId, played }),
+        (titleId, notes) => setNotes.mutate({ titleId, notes }),
       ),
-    [restore, setPlayed],
+    [restore, setPlayed, setNotes],
   );
 
   const table = useReactTable({

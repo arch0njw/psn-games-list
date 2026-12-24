@@ -80,6 +80,27 @@ describe('POST /api/library/:titleId/played', () => {
   });
 });
 
+describe('POST /api/library/:titleId/notes', () => {
+  it('sets the note text and reflects it on a later GET', async () => {
+    const postResponse = await request(app).post('/api/library/CUSA00001_00/notes').send({ notes: 'Great game.' });
+    expect(postResponse.status).toBe(200);
+
+    const libraryResponse = await request(app).get('/api/library');
+    const entry = libraryResponse.body.find((r: { titleId: string }) => r.titleId === 'CUSA00001_00');
+    expect(entry.notes).toBe('Great game.');
+  });
+
+  it('returns 400 when notes is not a string', async () => {
+    const response = await request(app).post('/api/library/CUSA00001_00/notes').send({ notes: 123 });
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 400 for a "__proto__" titleId instead of touching the collection', async () => {
+    const response = await request(app).post('/api/library/__proto__/notes').send({ notes: 'x' });
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('POST /api/graveyard/:titleId/restore', () => {
   it('returns 400 for a "prototype" titleId instead of touching the collection', async () => {
     const response = await request(app).post('/api/graveyard/prototype/restore');

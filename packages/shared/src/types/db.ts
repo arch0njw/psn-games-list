@@ -56,6 +56,7 @@ export interface RemovedRecord extends LibraryRecord {
  * the Graveyard page, mirroring GameRecord's relationship to LibraryRecord. */
 export interface RemovedGameRecord extends RemovedRecord {
   played: boolean;
+  notes: string;
 }
 
 /**
@@ -66,6 +67,13 @@ export interface RemovedGameRecord extends RemovedRecord {
 export interface ManualPlayStatus {
   titleId: string;
   played: boolean;
+  updatedAt: string;
+}
+
+/** A user's free-text note about a title, keyed the same way as ManualPlayStatus. */
+export interface ManualNote {
+  titleId: string;
+  text: string;
   updatedAt: string;
 }
 

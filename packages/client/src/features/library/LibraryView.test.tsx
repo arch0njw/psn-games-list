@@ -17,6 +17,7 @@ function game(overrides: Partial<GameRecord> & { titleId: string }): GameRecord 
     price: null,
     currency: null,
     played: false,
+    notes: '',
     ...overrides,
   };
 }
